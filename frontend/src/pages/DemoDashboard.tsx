@@ -111,77 +111,118 @@ function StatusBadge({ status }: { status: string }) {
     )
 }
 
+// Tab-to-API endpoint mapping
+const TAB_ENDPOINTS: Record<string, string> = {
+    dashboard: '/api/demo/dashboard',
+    sales: '/api/demo/sales',
+    production: '/api/demo/production',
+    inventory: '/api/demo/inventory',
+    hr: '/api/demo/hr',
+    finance: '/api/demo/finance',
+    quality: '/api/demo/quality',
+    mrp: '/api/demo/mrp',
+    maintenance: '/api/demo/maintenance',
+    shipping: '/api/demo/shipping',
+    purchasing: '/api/demo/purchasing',
+    rnd: '/api/demo/rnd',
+    bom: '/api/demo/bom',
+    oee: '/api/demo/oee',
+    waste: '/api/demo/waste',
+    reports: '/api/demo/reports',
+    documents: '/api/demo/documents',
+    approval: '/api/demo/approval',
+    packing: '/api/demo/packing',
+    products: '/api/demo/products',
+    materials: '/api/demo/materials',
+    returns: '/api/demo/returns',
+    tv: '/api/demo/tv-display',
+    notifications: '/api/demo/notifications',
+    settings: '/api/demo/settings',
+}
+
+// TypeScript interfaces for module data
+interface ModuleData {
+    [key: string]: any
+}
+
+interface AiMessage {
+    role: 'user' | 'assistant'
+    content: string
+}
+
 export default function DemoDashboard() {
     const [activeTab, setActiveTab] = useState('dashboard')
-    const [dashData, setDashData] = useState<any>(null)
-    const [salesData, setSalesData] = useState<any>(null)
-    const [prodData, setProdData] = useState<any>(null)
-    const [invData, setInvData] = useState<any>(null)
-    const [hrData, setHrData] = useState<any>(null)
-    const [finData, setFinData] = useState<any>(null)
-    const [qualData, setQualData] = useState<any>(null)
-    const [mrpData, setMrpData] = useState<any>(null)
-    const [maintData, setMaintData] = useState<any>(null)
-    const [shipData, setShipData] = useState<any>(null)
-    const [purchData, setPurchData] = useState<any>(null)
-    const [rndData, setRndData] = useState<any>(null)
-    const [bomData, setBomData] = useState<any>(null)
-    const [oeeData, setOeeData] = useState<any>(null)
-    const [wasteData, setWasteData] = useState<any>(null)
-    const [reportData, setReportData] = useState<any>(null)
-    const [docData, setDocData] = useState<any>(null)
-    const [approvalData, setApprovalData] = useState<any>(null)
-    const [packData, setPackData] = useState<any>(null)
-    const [prodMasterData, setProdMasterData] = useState<any>(null)
-    const [matData, setMatData] = useState<any>(null)
-    const [returnData, setReturnData] = useState<any>(null)
-    const [tvData, setTvData] = useState<any>(null)
-    const [notifData, setNotifData] = useState<any>(null)
-    const [settingsData, setSettingsData] = useState<any>(null)
-    const [aiMessages, setAiMessages] = useState<{ role: string, content: string }[]>([{ role: 'assistant', content: 'Halo! Saya AI Assistant ERP. Tanyakan apa saja tentang data produksi, sales, quality, inventory, atau modul lainnya. 🤖' }])
+    // Lazy-loaded data cache — only fetched when tab is first opened
+    const [tabData, setTabData] = useState<Record<string, ModuleData | null>>({})
+    const [loadingTabs, setLoadingTabs] = useState<Record<string, boolean>>({})
+    const [fetchError, setFetchError] = useState<string | null>(null)
+    const [aiMessages, setAiMessages] = useState<AiMessage[]>([{ role: 'assistant', content: 'Halo! Saya AI Assistant ERP. Tanyakan apa saja tentang data produksi, sales, quality, inventory, atau modul lainnya. 🤖' }])
     const [aiInput, setAiInput] = useState('')
     const [aiLoading, setAiLoading] = useState(false)
-    const [loading, setLoading] = useState(true)
+    const [initialLoad, setInitialLoad] = useState(true)
 
+    // Fetch data for a specific tab (lazy load)
+    const fetchTabData = async (tabId: string) => {
+        const endpoint = TAB_ENDPOINTS[tabId]
+        if (!endpoint || tabData[tabId] !== undefined) return // Already loaded or no endpoint
+
+        setLoadingTabs(prev => ({ ...prev, [tabId]: true }))
+        try {
+            const res = await fetch(endpoint)
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            const json = await res.json()
+            setTabData(prev => ({ ...prev, [tabId]: json.data }))
+            setFetchError(null)
+        } catch (err) {
+            setTabData(prev => ({ ...prev, [tabId]: null }))
+            setFetchError(`Gagal memuat data ${tabId}: ${err instanceof Error ? err.message : 'Unknown error'}`)
+        } finally {
+            setLoadingTabs(prev => ({ ...prev, [tabId]: false }))
+        }
+    }
+
+    // Load dashboard on mount
     useEffect(() => {
-        Promise.all([
-            fetch('/api/demo/dashboard').then(r => r.json()),
-            fetch('/api/demo/sales').then(r => r.json()),
-            fetch('/api/demo/production').then(r => r.json()),
-            fetch('/api/demo/inventory').then(r => r.json()),
-            fetch('/api/demo/hr').then(r => r.json()),
-            fetch('/api/demo/finance').then(r => r.json()),
-            fetch('/api/demo/quality').then(r => r.json()),
-            fetch('/api/demo/mrp').then(r => r.json()),
-            fetch('/api/demo/maintenance').then(r => r.json()),
-            fetch('/api/demo/shipping').then(r => r.json()),
-            fetch('/api/demo/purchasing').then(r => r.json()),
-            fetch('/api/demo/rnd').then(r => r.json()),
-            fetch('/api/demo/bom').then(r => r.json()),
-            fetch('/api/demo/oee').then(r => r.json()),
-            fetch('/api/demo/waste').then(r => r.json()),
-            fetch('/api/demo/reports').then(r => r.json()),
-            fetch('/api/demo/documents').then(r => r.json()),
-            fetch('/api/demo/approval').then(r => r.json()),
-            fetch('/api/demo/packing').then(r => r.json()),
-            fetch('/api/demo/products').then(r => r.json()),
-            fetch('/api/demo/materials').then(r => r.json()),
-            fetch('/api/demo/returns').then(r => r.json()),
-            fetch('/api/demo/tv-display').then(r => r.json()),
-            fetch('/api/demo/notifications').then(r => r.json()),
-            fetch('/api/demo/settings').then(r => r.json()),
-        ]).then(([dash, sales, prod, inv, hr, fin, qual, mrp, maint, ship, purch, rnd, bom, oee, waste, reports, docs, approval, packing, prodMaster, mat, returns, tv, notif, settings]) => {
-            setDashData(dash.data); setSalesData(sales.data); setProdData(prod.data)
-            setInvData(inv.data); setHrData(hr.data); setFinData(fin.data); setQualData(qual.data)
-            setMrpData(mrp.data); setMaintData(maint.data); setShipData(ship.data)
-            setPurchData(purch.data); setRndData(rnd.data); setBomData(bom.data)
-            setOeeData(oee.data); setWasteData(waste.data); setReportData(reports.data)
-            setDocData(docs.data); setApprovalData(approval.data); setPackData(packing.data)
-            setProdMasterData(prodMaster.data); setMatData(mat.data); setReturnData(returns.data)
-            setTvData(tv.data); setNotifData(notif.data); setSettingsData(settings.data)
-            setLoading(false)
-        }).catch(() => setLoading(false))
+        fetchTabData('dashboard').finally(() => setInitialLoad(false))
     }, [])
+
+    // Lazy-load when tab changes
+    useEffect(() => {
+        if (activeTab !== 'ai') {
+            fetchTabData(activeTab)
+        }
+    }, [activeTab])
+
+    // Helper to get typed data for a tab
+    const getData = (tabId: string): ModuleData | null => tabData[tabId] ?? null
+    const isTabLoading = (tabId: string): boolean => loadingTabs[tabId] ?? false
+
+    // Convenience getters for backward compatibility
+    const dashData = getData('dashboard')
+    const salesData = getData('sales')
+    const prodData = getData('production')
+    const invData = getData('inventory')
+    const hrData = getData('hr')
+    const finData = getData('finance')
+    const qualData = getData('quality')
+    const mrpData = getData('mrp')
+    const maintData = getData('maintenance')
+    const shipData = getData('shipping')
+    const purchData = getData('purchasing')
+    const rndData = getData('rnd')
+    const bomData = getData('bom')
+    const oeeData = getData('oee')
+    const wasteData = getData('waste')
+    const reportData = getData('reports')
+    const docData = getData('documents')
+    const approvalData = getData('approval')
+    const packData = getData('packing')
+    const prodMasterData = getData('products')
+    const matData = getData('materials')
+    const returnData = getData('returns')
+    const tvData = getData('tv')
+    const notifData = getData('notifications')
+    const settingsData = getData('settings')
 
     const sendAiMessage = () => {
         if (!aiInput.trim()) return
@@ -201,7 +242,19 @@ export default function DemoDashboard() {
             })
     }
 
-    if (loading) {
+    // Tab-level loading spinner
+    const TabLoadingSpinner = () => (
+        <div className="flex items-center justify-center py-20">
+            <div className="text-center">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center mx-auto mb-3 animate-pulse">
+                    <SparklesIcon className="w-5 h-5 text-white" />
+                </div>
+                <p className="text-slate-400 text-sm">Memuat data...</p>
+            </div>
+        </div>
+    )
+
+    if (initialLoad) {
         return (
             <div className="min-h-screen bg-slate-950 flex items-center justify-center">
                 <div className="text-center">
@@ -253,8 +306,20 @@ export default function DemoDashboard() {
 
                 {/* Main Content */}
                 <main className="ml-16 lg:ml-52 flex-1 p-4 lg:p-6 min-h-screen">
+                    {/* Error Banner */}
+                    {fetchError && (
+                        <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center gap-3 animate-fade-in">
+                            <ExclamationTriangleIcon className="w-5 h-5 text-rose-400 flex-shrink-0" />
+                            <p className="text-sm text-rose-300 flex-1">{fetchError}</p>
+                            <button onClick={() => setFetchError(null)} className="text-rose-400 hover:text-rose-300 text-xs font-medium">Tutup</button>
+                        </div>
+                    )}
+
+                    {/* Tab Loading Spinner */}
+                    {activeTab !== 'ai' && isTabLoading(activeTab) && <TabLoadingSpinner />}
+
                     {/* ==================== DASHBOARD ==================== */}
-                    {activeTab === 'dashboard' && dashData && (
+                    {activeTab === 'dashboard' && dashData && !isTabLoading('dashboard') && (
                         <div className="space-y-6 animate-fade-in">
                             <h2 className="text-2xl font-bold text-white">Executive Dashboard</h2>
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

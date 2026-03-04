@@ -8,8 +8,26 @@ from datetime import datetime, timedelta
 import random
 import math
 
+# Seed random for consistent demo data across refreshes
+random.seed(42)
+
 app = Flask(__name__)
 CORS(app)
+
+# Global data cache — generated once at startup
+_data_cache = {}
+
+from functools import wraps
+
+def cached_response(f):
+    """Cache endpoint response so data stays consistent across refreshes."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        cache_key = f.__name__
+        if cache_key not in _data_cache:
+            _data_cache[cache_key] = f(*args, **kwargs)
+        return _data_cache[cache_key]
+    return decorated
 
 # ============================================================
 # MOCK DATA GENERATORS
@@ -202,6 +220,7 @@ def generate_quality_data():
 # ============================================================
 
 @app.route("/api/demo/dashboard", methods=["GET"])
+@cached_response
 def dashboard():
     production = generate_production_data()
     machines = generate_machine_data()
@@ -226,6 +245,7 @@ def dashboard():
 
 
 @app.route("/api/demo/sales", methods=["GET"])
+@cached_response
 def sales():
     orders = generate_sales_data()
     return jsonify({
@@ -250,6 +270,7 @@ def sales():
 
 
 @app.route("/api/demo/production", methods=["GET"])
+@cached_response
 def production():
     return jsonify({
         "success": True,
@@ -272,6 +293,7 @@ def production():
 
 
 @app.route("/api/demo/inventory", methods=["GET"])
+@cached_response
 def inventory():
     items = generate_inventory_data()
     return jsonify({
@@ -294,21 +316,25 @@ def inventory():
 
 
 @app.route("/api/demo/hr", methods=["GET"])
+@cached_response
 def hr():
     return jsonify({"success": True, "data": generate_hr_data()})
 
 
 @app.route("/api/demo/finance", methods=["GET"])
+@cached_response
 def finance():
     return jsonify({"success": True, "data": generate_finance_summary()})
 
 
 @app.route("/api/demo/quality", methods=["GET"])
+@cached_response
 def quality():
     return jsonify({"success": True, "data": generate_quality_data()})
 
 
 @app.route("/api/demo/mrp", methods=["GET"])
+@cached_response
 def mrp():
     """MRP - Material Requirements Planning"""
     materials = [
@@ -354,6 +380,7 @@ def mrp():
 
 
 @app.route("/api/demo/maintenance", methods=["GET"])
+@cached_response
 def maintenance():
     """Maintenance module data"""
     machines = ["MC-01", "MC-02", "MC-03", "MC-04", "MC-05", "MC-06", "MC-07"]
@@ -402,6 +429,7 @@ def maintenance():
 
 
 @app.route("/api/demo/shipping", methods=["GET"])
+@cached_response
 def shipping():
     """Shipping & logistics data"""
     customers = ["PT. Maju Bersama", "CV. Sentosa Jaya", "PT. Abadi Makmur",
@@ -443,6 +471,7 @@ def shipping():
 
 
 @app.route("/api/demo/purchasing", methods=["GET"])
+@cached_response
 def purchasing():
     """Purchasing module data"""
     suppliers = [
@@ -494,6 +523,7 @@ def purchasing():
 
 
 @app.route("/api/demo/rnd", methods=["GET"])
+@cached_response
 def rnd():
     """R&D module data"""
     projects = [
@@ -544,6 +574,7 @@ def rnd():
 
 
 @app.route("/api/demo/bom", methods=["GET"])
+@cached_response
 def bom():
     """Bill of Materials data"""
     products = [
@@ -589,6 +620,7 @@ def bom():
 
 
 @app.route("/api/demo/oee", methods=["GET"])
+@cached_response
 def oee_detail():
     """OEE Monitoring detailed data"""
     machines = generate_machine_data()
@@ -629,6 +661,7 @@ def oee_detail():
 
 
 @app.route("/api/demo/waste", methods=["GET"])
+@cached_response
 def waste():
     """Waste Management data"""
     waste_types = [
@@ -676,6 +709,7 @@ def waste():
 
 
 @app.route("/api/demo/reports", methods=["GET"])
+@cached_response
 def reports():
     """Reports & Analytics data"""
     available_reports = [
@@ -713,6 +747,7 @@ def reports():
 
 
 @app.route("/api/demo/documents", methods=["GET"])
+@cached_response
 def documents():
     """Document Management data"""
     docs = [
@@ -753,6 +788,7 @@ def documents():
 
 
 @app.route("/api/demo/approval", methods=["GET"])
+@cached_response
 def approval():
     """Approval Workflow data"""
     types = ["Purchase Order", "Work Order", "Leave Request", "Material Request", "Overtime Request", "Budget Request"]
@@ -786,6 +822,7 @@ def approval():
 
 
 @app.route("/api/demo/packing", methods=["GET"])
+@cached_response
 def packing():
     """Packing List & WIP data"""
     packing_lists = []
@@ -826,30 +863,105 @@ def packing():
 
 @app.route("/api/demo/ai-chat", methods=["POST"])
 def ai_chat():
-    """AI Assistant simulation"""
-    responses = [
-        "Berdasarkan analisis data produksi, OEE rata-rata bulan ini adalah 87.3%, meningkat 2.1% dari bulan lalu. Mesin MC-03 perlu perhatian karena availability-nya menurun 5%.",
-        "Total revenue bulan Februari mencapai Rp 4.2 Miliar dengan margin 18.5%. Top customer adalah PT. Maju Bersama dengan kontribusi 28% dari total revenue.",
-        "Saat ini ada 3 material yang perlu segera di-reorder: PP Granule (Homo) - sisa 15 ton, Masterbatch White - sisa 800 Kg, dan UV Stabilizer - sisa 500 Kg.",
-        "Jadwal maintenance preventive minggu ini: MC-01 (Ganti bearing - Rabu), MC-04 (Lubrication - Kamis), MC-06 (Inspeksi belt - Jumat). Pastikan spare part sudah tersedia.",
-        "Quality rate bulan ini 97.2%. Defect terbanyak adalah 'Berat Tidak Sesuai' (12 kasus) dan 'Lebar Kurang' (8 kasus). Rekomendasi: kalibrasi ulang weighing system di MC-02.",
+    """AI Assistant with keyword-matching responses"""
+    data = request.get_json() or {}
+    message = (data.get("message", "")).lower().strip()
+
+    # Keyword-based response mapping for contextual replies
+    keyword_responses = [
+        {
+            "keywords": ["oee", "availability", "performance", "efisiensi", "mesin"],
+            "response": "📊 **Analisis OEE Bulan Ini:**\n\n• OEE rata-rata: **87.3%** (↑ 2.1% dari bulan lalu)\n• Availability: 92.1% | Performance: 95.8% | Quality: 98.9%\n• Mesin MC-03 perlu perhatian — availability turun 5% karena unplanned stop tanggal 18 Feb\n• Rekomendasi: Jadwalkan inspeksi bearing MC-03 sebelum akhir minggu",
+            "suggestions": ["Detail OEE per mesin", "Downtime analysis MC-03", "Trend OEE 6 bulan terakhir", "Bandingkan OEE per shift"]
+        },
+        {
+            "keywords": ["revenue", "sales", "penjualan", "omzet", "pendapatan", "customer", "pelanggan"],
+            "response": "💰 **Laporan Revenue Februari 2026:**\n\n• Total Revenue: **Rp 4.2 Miliar** (↑ 8% MoM)\n• Net Margin: 18.5% (target 17%)\n• Top 3 Customer:\n  1. PT. Maju Bersama — Rp 1.18M (28%)\n  2. CV. Karya Mandiri — Rp 840Jt (20%)\n  3. PT. Infratek Global — Rp 672Jt (16%)\n• 5 PO baru pending approval senilai Rp 780Jt",
+            "suggestions": ["Detail piutang outstanding", "Forecast revenue Maret", "Customer dengan growth tertinggi", "Harga jual per produk"]
+        },
+        {
+            "keywords": ["material", "bahan", "reorder", "stok", "stock", "inventory", "gudang", "warehouse"],
+            "response": "📦 **Status Material & Inventory:**\n\n• ⚠️ 3 Material perlu di-reorder segera:\n  1. PP Granule (Homo) — sisa **15 ton** (min. 20 ton)\n  2. Masterbatch White — sisa **800 Kg** (min. 1,500 Kg)\n  3. UV Stabilizer — sisa **500 Kg** (min. 1,000 Kg)\n\n• Estimasi lead time supplier: 5-7 hari kerja\n• Total nilai inventory saat ini: Rp 2.8 Miliar\n• Warehouse utilization: 73%",
+            "suggestions": ["Buat PO otomatis untuk material kritis", "Cek alternative supplier", "Laporan aging inventory", "History pemakaian material"]
+        },
+        {
+            "keywords": ["maintenance", "perawatan", "mesin", "jadwal", "preventive", "pm"],
+            "response": "🔧 **Jadwal Maintenance Minggu Ini:**\n\n• **Senin:** MC-07 — Inspeksi electrical panel (2 jam)\n• **Rabu:** MC-01 — Ganti bearing main roller (4 jam)\n• **Kamis:** MC-04 — Lubrication & greasing (1.5 jam)\n• **Jumat:** MC-06 — Inspeksi belt & tension adjustment (2 jam)\n\n✅ Semua spare part sudah tersedia di gudang\n📊 PM Compliance rate: 94.2% (target 95%)",
+            "suggestions": ["Detail spare part yang dibutuhkan", "History kerusakan MC-01", "Biaya maintenance bulan ini", "Prediksi kerusakan berikutnya"]
+        },
+        {
+            "keywords": ["quality", "kualitas", "qc", "defect", "reject", "inspeksi", "capa"],
+            "response": "🔬 **Laporan Quality Control:**\n\n• Quality Rate: **97.2%** (target 97%)\n• Total Inspeksi bulan ini: 342 lot\n• Defect breakdown:\n  1. Berat Tidak Sesuai — 12 kasus (35%)\n  2. Lebar Kurang — 8 kasus (24%)\n  3. Visual Defect — 6 kasus (18%)\n  4. Tensile Kurang — 5 kasus (15%)\n  5. Elongation — 3 kasus (8%)\n\n🔄 CAPA aktif: 4 tindakan korektif (2 overdue)\n💡 Rekomendasi: Kalibrasi ulang weighing system MC-02",
+            "suggestions": ["Detail CAPA yang overdue", "Trend quality 6 bulan", "Root cause analysis defect terbanyak", "Laporan CoA terbaru"]
+        },
+        {
+            "keywords": ["produksi", "production", "output", "wo", "work order"],
+            "response": "🏭 **Status Produksi Hari Ini:**\n\n• Work Order aktif: 8 WO\n• Output hari ini: 42.5 ton (target 45 ton — 94.4%)\n• Shift berjalan: Shift 2 (14:00 - 22:00)\n• Mesin running: 6/7 (MC-03 idle — waiting material)\n\n📋 WO Prioritas:\n  1. WO-2402-001 — Geotextile 200gsm (95% complete)\n  2. WO-2402-003 — Agrotextile 100gsm (68% complete)\n  3. WO-2402-005 — Filter Fabric 150gsm (42% complete)",
+            "suggestions": ["Detail progress WO aktif", "Kapasitas available minggu depan", "Downtime hari ini", "Jadwal produksi besok"]
+        },
+        {
+            "keywords": ["hr", "karyawan", "employee", "absensi", "shift", "gaji", "payroll"],
+            "response": "👥 **Ringkasan HR & Karyawan:**\n\n• Total Karyawan Aktif: **187 orang**\n• Kehadiran hari ini: 94.1% (176/187)\n• Distribusi Shift:\n  - Shift 1 (06:00-14:00): 62 orang\n  - Shift 2 (14:00-22:00): 58 orang\n  - Shift 3 (22:00-06:00): 45 orang\n  - Non-shift: 22 orang\n\n• Cuti/Izin hari ini: 8 orang\n• Overtime minggu ini: 245 jam (Rp 28.5Jt)",
+            "suggestions": ["Detail absensi per departemen", "Slip gaji bulan ini", "Jadwal cuti karyawan", "Rekap overtime"]
+        },
+        {
+            "keywords": ["finance", "keuangan", "profit", "margin", "biaya", "cost", "hutang", "piutang"],
+            "response": "📈 **Ringkasan Keuangan Februari 2026:**\n\n• Revenue: Rp 4.2 Miliar\n• COGS: Rp 2.94 Miliar\n• Gross Profit: Rp 1.26 Miliar (margin 30%)\n• Net Profit: Rp 777Jt (margin 18.5%)\n\n💳 Outstanding:\n• Piutang (AR): Rp 1.8 Miliar (aging < 30 hari: 65%)\n• Hutang (AP): Rp 1.2 Miliar (jatuh tempo < 15 hari: Rp 450Jt)\n\n📊 Cash Flow: Positif Rp 320Jt",
+            "suggestions": ["Detail aging piutang", "Hutang jatuh tempo minggu ini", "Budget vs actual", "Laporan arus kas"]
+        },
+        {
+            "keywords": ["shipping", "kirim", "delivery", "pengiriman", "ekspedisi"],
+            "response": "🚚 **Status Pengiriman:**\n\n• Delivery hari ini: 5 DO\n• Rate on-time delivery: 92.3%\n• Avg delivery days: 2.8 hari\n\n📦 Pending shipment:\n  1. DO-2402-112 → PT. Maju Bersama (Jakarta) — 15 ton\n  2. DO-2402-113 → CV. Karya Mandiri (Surabaya) — 8 ton\n  3. DO-2402-114 → PT. Infratek (Semarang) — 12 ton",
+            "suggestions": ["Tracking pengiriman aktif", "Biaya ekspedisi bulan ini", "Klaim pengiriman terlambat", "Jadwal pickup besok"]
+        },
     ]
+
+    # Find best matching response by keyword overlap
+    best_match = None
+    best_score = 0
+    for entry in keyword_responses:
+        score = sum(1 for kw in entry["keywords"] if kw in message)
+        if score > best_score:
+            best_score = score
+            best_match = entry
+
+    # Default response if no keyword match
+    if not best_match or best_score == 0:
+        response_text = (
+            "👋 Saya AI Assistant ERP PT. Gratia Makmur Sentosa. "
+            "Saya bisa membantu Anda dengan informasi tentang:\n\n"
+            "• 📊 **OEE & Produksi** — status mesin, output, work order\n"
+            "• 💰 **Sales & Revenue** — penjualan, customer, piutang\n"
+            "• 📦 **Inventory & Material** — stok, reorder, gudang\n"
+            "• 🔧 **Maintenance** — jadwal PM, spare part, biaya\n"
+            "• 🔬 **Quality** — inspeksi, defect, CAPA\n"
+            "• 👥 **HR** — karyawan, absensi, payroll\n"
+            "• 📈 **Finance** — revenue, profit, AR/AP\n"
+            "• 🚚 **Shipping** — pengiriman, tracking\n\n"
+            "Silakan tanyakan topik spesifik untuk mendapatkan data detail!"
+        )
+        suggestions = [
+            "Tampilkan laporan OEE minggu ini",
+            "Berapa revenue bulan ini?",
+            "Material apa yang perlu di-reorder?",
+            "Jadwal maintenance minggu ini?",
+            "Analisis kualitas produksi",
+        ]
+    else:
+        response_text = best_match["response"]
+        suggestions = best_match["suggestions"]
+
     return jsonify({
         "success": True,
         "data": {
-            "response": random.choice(responses),
-            "suggestions": [
-                "Tampilkan laporan OEE minggu ini",
-                "Berapa revenue bulan ini?",
-                "Material apa yang perlu di-reorder?",
-                "Jadwal maintenance minggu ini?",
-                "Analisis kualitas produksi",
-            ]
+            "response": response_text,
+            "suggestions": suggestions
         }
     })
 
 
 @app.route("/api/demo/products", methods=["GET"])
+@cached_response
 def products():
     """Product master data"""
     product_list = [
@@ -886,6 +998,7 @@ def products():
 
 
 @app.route("/api/demo/materials", methods=["GET"])
+@cached_response
 def materials():
     """Raw material stock data"""
     mat_list = [
@@ -934,6 +1047,7 @@ def materials():
 
 
 @app.route("/api/demo/returns", methods=["GET"])
+@cached_response
 def returns():
     """Customer returns / claims data"""
     return_list = []
@@ -973,6 +1087,7 @@ def returns():
 
 
 @app.route("/api/demo/tv-display", methods=["GET"])
+@cached_response
 def tv_display():
     """TV Display / Production Monitoring Board"""
     machines = generate_machine_data()
@@ -1003,6 +1118,7 @@ def tv_display():
 
 
 @app.route("/api/demo/notifications", methods=["GET"])
+@cached_response
 def notifications():
     """Notifications list"""
     notif_list = [
@@ -1036,6 +1152,7 @@ def notifications():
 
 
 @app.route("/api/demo/settings", methods=["GET"])
+@cached_response
 def settings():
     """System settings overview"""
     return jsonify({
@@ -1085,6 +1202,7 @@ def settings():
 
 
 @app.route("/api/demo/overview", methods=["GET"])
+@cached_response
 def overview():
     """Combined overview for landing page"""
     return jsonify({
