@@ -85,14 +85,15 @@ Script `start_demo.sh` akan otomatis:
 
 ```
 demo/
+├── .gitignore                  # Ignore node_modules, venv, build, etc.
 ├── backend/
-│   ├── app.py                  # Flask API server + 27 mock data endpoints
+│   ├── app.py                  # Flask API server + 27 cached endpoints + AI keyword matching
 │   └── requirements.txt        # Python dependencies (4 packages)
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/
 │   │   │   ├── LandingPage.tsx     # Landing page premium (308 lines)
-│   │   │   └── DemoDashboard.tsx   # Dashboard interaktif 26 tab (1544 lines)
+│   │   │   └── DemoDashboard.tsx   # Dashboard interaktif 26 tab, lazy-loaded (1597 lines)
 │   │   ├── App.tsx                 # Router configuration (2 routes)
 │   │   ├── main.tsx                # React entry point + BrowserRouter
 │   │   ├── index.css               # Global styles, glass-card, glow effects
@@ -153,7 +154,7 @@ Dashboard interaktif dengan **26 tab** modul + sidebar navigation:
 | 23 | **TV Display** | 7 machine status cards (color-coded), shift info, 3 live alerts, OEE & production |
 | 24 | **Notifications** | 10 notification feed, unread indicators, module tags, 4 types (alert/warning/info/success) |
 | 25 | **Settings** | Company info, system info, 5 user roles + bar chart, 6 integrations status |
-| 26 | **AI Chat** | Interactive chatbot, 5 simulated AI responses, quick suggestion buttons |
+| 26 | **AI Chat** | Interactive chatbot, **9 kategori keyword matching**, contextual responses, dynamic suggestions |
 
 ---
 
@@ -189,7 +190,7 @@ Total: **27 endpoints** (26 GET + 1 POST)
 | 24 | `/api/demo/tv-display` | GET | Production monitoring board | 7 machines, shift, alerts |
 | 25 | `/api/demo/notifications` | GET | System notifications | 10 notifs, 4 types |
 | 26 | `/api/demo/settings` | GET | System configuration | Company, system, users, integrations |
-| 27 | `/api/demo/ai-chat` | POST | AI Assistant chat (simulated) | 5 response templates |
+| 27 | `/api/demo/ai-chat` | POST | AI Assistant chat (keyword matching) | 9 topic categories, contextual responses |
 
 ---
 
@@ -260,6 +261,77 @@ python-dotenv==1.0.0
 
 ---
 
+## 🏗️ Arsitektur & Optimasi
+
+### Data Consistency
+
+```python
+# Backend: random.seed(42) + @cached_response decorator
+random.seed(42)  # Seed saat startup → data konsisten
+
+@cached_response   # Decorator cache → data tidak berubah tiap refresh
+@app.route("/api/demo/dashboard")
+def dashboard(): ...
+```
+
+- Data di-generate **sekali** saat pertama kali endpoint diakses
+- `random.seed(42)` memastikan data konsisten antar restart server
+- `@cached_response` menyimpan response di memory → tidak regenerate tiap request
+
+### Lazy Loading (Frontend)
+
+```typescript
+// Fetch hanya saat tab pertama kali dibuka
+const fetchTabData = async (tabId: string) => {
+    if (tabData[tabId] !== undefined) return  // Already cached
+    const res = await fetch(TAB_ENDPOINTS[tabId])
+    setTabData(prev => ({ ...prev, [tabId]: json.data }))
+}
+
+// Trigger fetch saat tab berubah
+useEffect(() => { fetchTabData(activeTab) }, [activeTab])
+```
+
+- Hanya **1 request** saat pertama load (dashboard)
+- Tab lain di-fetch **on-demand** saat pertama kali dibuka
+- Data di-cache di `Record<string, ModuleData>` → tidak refetch
+
+### TypeScript Interfaces
+
+```typescript
+interface ModuleData { [key: string]: any }
+interface AiMessage { role: 'user' | 'assistant'; content: string }
+
+// Typed state instead of useState<any>
+const [tabData, setTabData] = useState<Record<string, ModuleData | null>>({})
+const [aiMessages, setAiMessages] = useState<AiMessage[]>([...])
+```
+
+### Error Handling
+
+- ❌ Error banner (dismissible) saat fetch gagal
+- 🔄 Per-tab loading spinner (`TabLoadingSpinner`)
+- ✅ Graceful failure — tab lain tetap berfungsi meski 1 tab gagal
+
+### AI Chat — Keyword Matching
+
+| Keyword | Topik | Contoh Pertanyaan |
+|---------|-------|-------------------|
+| `oee`, `mesin`, `availability` | OEE & Mesin | "Berapa OEE hari ini?" |
+| `sales`, `revenue`, `customer` | Sales & Revenue | "Siapa top customer?" |
+| `material`, `stok`, `gudang` | Inventory | "Material apa yang perlu reorder?" |
+| `maintenance`, `jadwal`, `pm` | Maintenance | "Jadwal maintenance minggu ini" |
+| `quality`, `defect`, `capa` | Quality Control | "Analisis kualitas produksi" |
+| `produksi`, `output`, `wo` | Produksi | "Status produksi hari ini" |
+| `karyawan`, `absensi`, `gaji` | HR & Payroll | "Rekap absensi hari ini" |
+| `finance`, `profit`, `piutang` | Keuangan | "Berapa profit bulan ini?" |
+| `shipping`, `kirim`, `delivery` | Pengiriman | "Tracking pengiriman aktif" |
+
+- Jika tidak ada keyword match → menampilkan guide topik yang tersedia
+- Setiap response memiliki **dynamic suggestions** yang relevan
+
+---
+
 ## 📊 Data Mock Summary
 
 | Kategori | Jumlah Data Points |
@@ -291,9 +363,11 @@ python-dotenv==1.0.0
 
 ## 📝 Catatan Penting
 
-- ⚠️ Data yang ditampilkan adalah **mock data** yang di-generate secara random oleh backend
-- 🔄 Setiap kali refresh, data akan berubah (random generation)
-- 🔒 Demo ini **tidak terhubung** ke database production
+- ⚠️ Data yang ditampilkan adalah **mock data** (bukan data production)
+- 🔒 Data **konsisten** selama server berjalan — tidak berubah tiap refresh (`random.seed(42)` + response caching)
+- 🔄 Data hanya berubah jika server di-restart
+- 🚀 Frontend menggunakan **lazy loading** — hanya 1 request saat pertama load, tab lain on-demand
+- ❌ Error handling: banner error muncul jika fetch gagal, tab lain tetap berfungsi
 - 🔗 Frontend proxy ke backend via Vite dev server config (`/api` → `localhost:5001`)
 - 📦 Lint errors "Cannot find module" akan hilang setelah menjalankan `npm install`
 - 🖥️ Optimal viewing: Chrome/Edge/Firefox, resolusi 1280x720+
@@ -305,11 +379,11 @@ python-dotenv==1.0.0
 
 | Aspek | Demo | Production |
 |-------|------|------------|
-| **Data** | Mock (random) | Real database (PostgreSQL) |
+| **Data** | Mock (seeded, cached) | Real database (PostgreSQL) |
 | **Auth** | Tidak ada | Multi-role + JWT |
-| **API** | 27 endpoints | 400+ endpoints |
+| **API** | 27 endpoints (cached) | 400+ endpoints |
 | **Database** | Tidak ada | PostgreSQL 16 |
-| **Caching** | Tidak ada | Redis |
+| **Caching** | In-memory (`@cached_response`) | Redis |
 | **File Storage** | Tidak ada | S3 / MinIO |
 | **Notifications** | UI only | Email + WhatsApp + Push |
 | **Reporting** | UI preview | PDF/Excel export |
