@@ -9,7 +9,10 @@ import {
     DocumentTextIcon, DocumentChartBarIcon, TrashIcon, ClipboardDocumentListIcon,
     ChatBubbleLeftRightIcon, PaperAirplaneIcon, ArrowPathIcon,
     ArchiveBoxIcon, ArrowUturnLeftIcon, TvIcon, BellIcon, Cog6ToothIcon,
-    InboxStackIcon, SwatchIcon, MapPinIcon
+    InboxStackIcon, SwatchIcon, MapPinIcon,
+    CalendarDaysIcon, FingerPrintIcon, ScissorsIcon, SignalIcon,
+    BookOpenIcon, CurrencyDollarIcon, PresentationChartBarIcon,
+    ArrowRightCircleIcon, ClipboardDocumentIcon, TableCellsIcon
 } from '@heroicons/react/24/outline'
 import {
     AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
@@ -43,6 +46,16 @@ const tabs = [
     { id: 'tv', name: 'TV Display', icon: TvIcon },
     { id: 'notifications', name: 'Notifikasi', icon: BellIcon },
     { id: 'settings', name: 'Settings', icon: Cog6ToothIcon },
+    { id: 'attendance', name: 'Absensi', icon: FingerPrintIcon },
+    { id: 'work-roster', name: 'Roster', icon: CalendarDaysIcon },
+    { id: 'production-planning', name: 'Planning', icon: TableCellsIcon },
+    { id: 'stock-opname', name: 'Opname', icon: ClipboardDocumentIcon },
+    { id: 'material-issue', name: 'Mat. Issue', icon: ArrowRightCircleIcon },
+    { id: 'payroll', name: 'Payroll', icon: CurrencyDollarIcon },
+    { id: 'kpi', name: 'KPI', icon: PresentationChartBarIcon },
+    { id: 'converting', name: 'Converting', icon: ScissorsIcon },
+    { id: 'live-monitoring', name: 'Live Mon.', icon: SignalIcon },
+    { id: 'user-manual', name: 'Manual', icon: BookOpenIcon },
     { id: 'ai', name: 'AI Chat', icon: SparklesIcon },
 ]
 
@@ -138,6 +151,16 @@ const TAB_ENDPOINTS: Record<string, string> = {
     tv: '/api/demo/tv-display',
     notifications: '/api/demo/notifications',
     settings: '/api/demo/settings',
+    attendance: '/api/demo/attendance',
+    'work-roster': '/api/demo/work-roster',
+    'production-planning': '/api/demo/production-planning',
+    'stock-opname': '/api/demo/stock-opname',
+    'material-issue': '/api/demo/material-issue',
+    payroll: '/api/demo/payroll',
+    kpi: '/api/demo/kpi-targets',
+    converting: '/api/demo/converting',
+    'live-monitoring': '/api/demo/live-monitoring',
+    'user-manual': '/api/demo/user-manual',
 }
 
 // TypeScript interfaces for module data
@@ -223,6 +246,16 @@ export default function DemoDashboard() {
     const tvData = getData('tv')
     const notifData = getData('notifications')
     const settingsData = getData('settings')
+    const attendanceData = getData('attendance')
+    const rosterData = getData('work-roster')
+    const planningData = getData('production-planning')
+    const opnameData = getData('stock-opname')
+    const matIssueData = getData('material-issue')
+    const payrollData = getData('payroll')
+    const kpiData = getData('kpi')
+    const convertData = getData('converting')
+    const liveData = getData('live-monitoring')
+    const manualData = getData('user-manual')
 
     const sendAiMessage = () => {
         if (!aiInput.trim()) return
@@ -1601,6 +1634,139 @@ export default function DemoDashboard() {
                             </div>
                         </div>
                     )}
+
+                    {/* ==================== ATTENDANCE ==================== */}
+                    {activeTab === 'attendance' && attendanceData && !isTabLoading('attendance') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">📋 Attendance / Absensi</h2>
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[{ t: 'Hadir', v: attendanceData.summary?.present, c: 'emerald' }, { t: 'Terlambat', v: attendanceData.summary?.late, c: 'amber' }, { t: 'Absen', v: attendanceData.summary?.absent, c: 'rose' }, { t: 'Rate', v: `${attendanceData.summary?.attendance_rate}%`, c: 'primary' }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className={`text-2xl font-bold text-${s.c}-400`}>{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="glass-card rounded-2xl overflow-hidden"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]"><th className="text-left p-3 text-slate-400 font-medium">NIK</th><th className="text-left p-3 text-slate-400">Nama</th><th className="text-left p-3 text-slate-400">Dept</th><th className="text-left p-3 text-slate-400">Shift</th><th className="text-left p-3 text-slate-400">Clock In</th><th className="text-left p-3 text-slate-400">Status</th><th className="text-left p-3 text-slate-400">Metode</th></tr></thead><tbody>{attendanceData.employees?.map((e: any, i: number) => (<tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.02]"><td className="p-3 text-slate-300 font-mono text-xs">{e.nik}</td><td className="p-3 text-white font-medium">{e.name}</td><td className="p-3 text-slate-400">{e.department}</td><td className="p-3 text-slate-400">{e.shift}</td><td className="p-3 text-slate-300">{e.clock_in || '-'}</td><td className="p-3"><StatusBadge status={e.status} /></td><td className="p-3 text-slate-400 text-xs">{e.method}</td></tr>))}</tbody></table></div>
+                        </div>
+                    )}
+
+                    {/* ==================== WORK ROSTER ==================== */}
+                    {activeTab === 'work-roster' && rosterData && !isTabLoading('work-roster') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">📅 Work Roster — {rosterData.week}</h2>
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[{ t: 'Total Shift', v: rosterData.summary?.total_shifts }, { t: 'Operator/Minggu', v: rosterData.summary?.total_operators_week }, { t: 'Avg/Shift', v: rosterData.summary?.avg_per_shift }, { t: 'Confirmed', v: `${rosterData.summary?.confirmed_pct}%` }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className="text-2xl font-bold text-white">{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="glass-card rounded-2xl overflow-hidden"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]"><th className="text-left p-3 text-slate-400">Hari</th><th className="text-left p-3 text-slate-400">Shift</th><th className="text-left p-3 text-slate-400">Operator</th><th className="text-left p-3 text-slate-400">Supervisor</th><th className="text-left p-3 text-slate-400">Mesin</th><th className="text-left p-3 text-slate-400">Status</th></tr></thead><tbody>{rosterData.roster?.map((r: any, i: number) => (<tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.02]"><td className="p-3 text-white font-medium">{r.day}</td><td className="p-3 text-slate-300">{r.shift}</td><td className="p-3 text-slate-300">{r.operators}</td><td className="p-3 text-slate-400">{r.supervisor}</td><td className="p-3 text-slate-400">{r.machines_assigned}</td><td className="p-3"><StatusBadge status={r.status} /></td></tr>))}</tbody></table></div>
+                            <div className="glass-card p-5 rounded-2xl"><h3 className="text-sm font-semibold text-white mb-3">📋 Shift Rules</h3><div className="space-y-2">{rosterData.shift_rules?.map((r: any, i: number) => (<div key={i} className="flex items-center gap-2 text-sm"><CheckCircleIcon className="w-4 h-4 text-emerald-400" /><span className="text-slate-300">{r.rule}</span></div>))}</div></div>
+                        </div>
+                    )}
+
+                    {/* ==================== PRODUCTION PLANNING ==================== */}
+                    {activeTab === 'production-planning' && planningData && !isTabLoading('production-planning') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">🗓️ Production Planning — {planningData.period}</h2>
+                            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                                {[{ t: 'Planned', v: planningData.summary?.total_planned }, { t: 'Target (Kg)', v: planningData.summary?.total_target_kg?.toLocaleString() }, { t: 'Mesin', v: planningData.summary?.machines_utilized }, { t: 'High Priority', v: planningData.summary?.high_priority }, { t: 'Utilization', v: `${planningData.summary?.capacity_utilization}%` }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className="text-xl font-bold text-white">{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="glass-card rounded-2xl overflow-hidden"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]"><th className="text-left p-3 text-slate-400">Mesin</th><th className="text-left p-3 text-slate-400">Tanggal</th><th className="text-left p-3 text-slate-400">Produk</th><th className="text-left p-3 text-slate-400">WO</th><th className="text-right p-3 text-slate-400">Target (Kg)</th><th className="text-left p-3 text-slate-400">Priority</th><th className="text-left p-3 text-slate-400">Status</th></tr></thead><tbody>{planningData.schedule?.slice(0, 20).map((s: any, i: number) => (<tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.02]"><td className="p-3 text-white font-mono">{s.machine}</td><td className="p-3 text-slate-300">{s.date}</td><td className="p-3 text-slate-300">{s.product}</td><td className="p-3 text-slate-400 font-mono text-xs">{s.wo_number}</td><td className="p-3 text-right text-slate-300">{s.target_kg.toLocaleString()}</td><td className="p-3"><StatusBadge status={s.priority} /></td><td className="p-3"><StatusBadge status={s.status} /></td></tr>))}</tbody></table></div>
+                        </div>
+                    )}
+
+                    {/* ==================== STOCK OPNAME ==================== */}
+                    {activeTab === 'stock-opname' && opnameData && !isTabLoading('stock-opname') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">📦 Stock Opname — {opnameData.opname_number}</h2>
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[{ t: 'Total Items', v: opnameData.summary?.total_items }, { t: 'Match', v: opnameData.summary?.matched, c: 'emerald' }, { t: 'Short', v: opnameData.summary?.short, c: 'rose' }, { t: 'Accuracy', v: `${opnameData.summary?.accuracy_rate}%`, c: 'primary' }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className={`text-2xl font-bold text-${s.c || 'white'}-400`}>{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="glass-card rounded-2xl overflow-hidden"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]"><th className="text-left p-3 text-slate-400">Kode</th><th className="text-left p-3 text-slate-400">Material</th><th className="text-left p-3 text-slate-400">Kategori</th><th className="text-right p-3 text-slate-400">Sistem</th><th className="text-right p-3 text-slate-400">Fisik</th><th className="text-right p-3 text-slate-400">Variance</th><th className="text-left p-3 text-slate-400">Status</th></tr></thead><tbody>{opnameData.items?.map((item: any, i: number) => (<tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.02]"><td className="p-3 text-slate-300 font-mono text-xs">{item.code}</td><td className="p-3 text-white">{item.name}</td><td className="p-3 text-slate-400">{item.category}</td><td className="p-3 text-right text-slate-300">{item.system_qty.toLocaleString()} {item.uom}</td><td className="p-3 text-right text-slate-300">{item.physical_qty.toLocaleString()} {item.uom}</td><td className={`p-3 text-right font-medium ${item.variance > 0 ? 'text-emerald-400' : item.variance < 0 ? 'text-rose-400' : 'text-slate-400'}`}>{item.variance > 0 ? '+' : ''}{item.variance} ({item.variance_pct}%)</td><td className="p-3"><StatusBadge status={item.status} /></td></tr>))}</tbody></table></div>
+                        </div>
+                    )}
+
+                    {/* ==================== MATERIAL ISSUE ==================== */}
+                    {activeTab === 'material-issue' && matIssueData && !isTabLoading('material-issue') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">📤 Material Issue / Pengeluaran Bahan</h2>
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[{ t: 'Total Issues', v: matIssueData.summary?.total_issues }, { t: 'Issued', v: matIssueData.summary?.issued, c: 'emerald' }, { t: 'Pending', v: matIssueData.summary?.pending, c: 'amber' }, { t: 'Fulfillment', v: `${matIssueData.summary?.avg_fulfillment_rate}%` }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className={`text-2xl font-bold text-${s.c || 'white'}-400`}>{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="glass-card rounded-2xl overflow-hidden"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]"><th className="text-left p-3 text-slate-400">No. Issue</th><th className="text-left p-3 text-slate-400">Material</th><th className="text-left p-3 text-slate-400">WO</th><th className="text-right p-3 text-slate-400">Req</th><th className="text-right p-3 text-slate-400">Issued</th><th className="text-left p-3 text-slate-400">Mesin</th><th className="text-left p-3 text-slate-400">Status</th></tr></thead><tbody>{matIssueData.issues?.map((m: any, i: number) => (<tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.02]"><td className="p-3 text-slate-300 font-mono text-xs">{m.issue_number}</td><td className="p-3 text-white">{m.material}</td><td className="p-3 text-slate-400 font-mono text-xs">{m.wo_number}</td><td className="p-3 text-right text-slate-300">{m.qty_requested.toLocaleString()} {m.uom}</td><td className="p-3 text-right text-slate-300">{m.qty_issued.toLocaleString()} {m.uom}</td><td className="p-3 text-slate-400">{m.machine}</td><td className="p-3"><StatusBadge status={m.status} /></td></tr>))}</tbody></table></div>
+                        </div>
+                    )}
+
+                    {/* ==================== PAYROLL ==================== */}
+                    {activeTab === 'payroll' && payrollData && !isTabLoading('payroll') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">💰 Payroll — {payrollData.period}</h2>
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[{ t: 'Total Gaji Pokok', v: `Rp ${(payrollData.summary?.total_basic / 1000000).toFixed(1)}Jt` }, { t: 'Total Tunjangan', v: `Rp ${(payrollData.summary?.total_allowances / 1000000).toFixed(1)}Jt` }, { t: 'Total Lembur', v: `Rp ${(payrollData.summary?.total_overtime / 1000000).toFixed(1)}Jt` }, { t: 'Total Net', v: `Rp ${(payrollData.summary?.total_net / 1000000).toFixed(1)}Jt`, c: 'emerald' }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className={`text-xl font-bold text-${s.c || 'white'}-400`}>{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="glass-card rounded-2xl overflow-hidden"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]"><th className="text-left p-3 text-slate-400">NIK</th><th className="text-left p-3 text-slate-400">Nama</th><th className="text-left p-3 text-slate-400">Jabatan</th><th className="text-right p-3 text-slate-400">Gaji Pokok</th><th className="text-right p-3 text-slate-400">Tunjangan</th><th className="text-right p-3 text-slate-400">Lembur</th><th className="text-right p-3 text-slate-400">Potongan</th><th className="text-right p-3 text-slate-400">Net Salary</th><th className="text-left p-3 text-slate-400">Status</th></tr></thead><tbody>{payrollData.employees?.map((e: any, i: number) => (<tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.02]"><td className="p-3 text-slate-300 font-mono text-xs">{e.nik}</td><td className="p-3 text-white font-medium">{e.name}</td><td className="p-3 text-slate-400">{e.position}</td><td className="p-3 text-right text-slate-300">{(e.basic_salary / 1000000).toFixed(1)}Jt</td><td className="p-3 text-right text-emerald-400">{(e.allowances / 1000000).toFixed(1)}Jt</td><td className="p-3 text-right text-blue-400">{(e.overtime_pay / 1000000).toFixed(1)}Jt</td><td className="p-3 text-right text-rose-400">{((e.deductions + e.bpjs_tk + e.bpjs_kes + e.pph21) / 1000000).toFixed(1)}Jt</td><td className="p-3 text-right text-white font-bold">{(e.net_salary / 1000000).toFixed(1)}Jt</td><td className="p-3"><StatusBadge status={e.status} /></td></tr>))}</tbody></table></div>
+                        </div>
+                    )}
+
+                    {/* ==================== KPI TARGETS ==================== */}
+                    {activeTab === 'kpi' && kpiData && !isTabLoading('kpi') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">🎯 KPI Targets — {kpiData.period}</h2>
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[{ t: 'Total KPIs', v: kpiData.summary?.total_kpis }, { t: 'On Track', v: kpiData.summary?.on_track, c: 'emerald' }, { t: 'At Risk', v: kpiData.summary?.at_risk, c: 'amber' }, { t: 'Overall Score', v: `${kpiData.summary?.overall_score}%`, c: 'primary' }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className={`text-2xl font-bold text-${s.c || 'white'}-400`}>{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="glass-card rounded-2xl overflow-hidden"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]"><th className="text-left p-3 text-slate-400">Kategori</th><th className="text-left p-3 text-slate-400">KPI</th><th className="text-right p-3 text-slate-400">Target</th><th className="text-right p-3 text-slate-400">Actual</th><th className="text-right p-3 text-slate-400">Achievement</th><th className="text-left p-3 text-slate-400">Status</th></tr></thead><tbody>{kpiData.kpis?.map((k: any, i: number) => (<tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.02]"><td className="p-3 text-slate-400">{k.category}</td><td className="p-3 text-white font-medium">{k.kpi}</td><td className="p-3 text-right text-slate-300">{k.target} {k.uom}</td><td className="p-3 text-right text-white font-bold">{k.actual} {k.uom}</td><td className={`p-3 text-right font-bold ${k.achievement >= 95 ? 'text-emerald-400' : k.achievement >= 80 ? 'text-amber-400' : 'text-rose-400'}`}>{k.achievement}%</td><td className="p-3"><StatusBadge status={k.status} /></td></tr>))}</tbody></table></div>
+                        </div>
+                    )}
+
+                    {/* ==================== CONVERTING ==================== */}
+                    {activeTab === 'converting' && convertData && !isTabLoading('converting') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">✂️ Converting Process</h2>
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[{ t: 'Total Jobs', v: convertData.summary?.total_jobs }, { t: 'Running', v: convertData.summary?.running, c: 'emerald' }, { t: 'Avg Yield', v: `${convertData.summary?.avg_yield}%` }, { t: 'Total Waste', v: `${convertData.summary?.total_waste_kg} Kg`, c: 'amber' }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className={`text-2xl font-bold text-${s.c || 'white'}-400`}>{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="glass-card rounded-2xl overflow-hidden"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]"><th className="text-left p-3 text-slate-400">Job No</th><th className="text-left p-3 text-slate-400">Source</th><th className="text-left p-3 text-slate-400">Target</th><th className="text-left p-3 text-slate-400">Process</th><th className="text-right p-3 text-slate-400">Input (Kg)</th><th className="text-right p-3 text-slate-400">Output (Kg)</th><th className="text-right p-3 text-slate-400">Yield</th><th className="text-left p-3 text-slate-400">Status</th></tr></thead><tbody>{convertData.jobs?.map((j: any, i: number) => (<tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.02]"><td className="p-3 text-slate-300 font-mono text-xs">{j.job_number}</td><td className="p-3 text-slate-300 text-xs">{j.source_product}</td><td className="p-3 text-white text-xs">{j.target_product}</td><td className="p-3 text-slate-400">{j.process}</td><td className="p-3 text-right text-slate-300">{j.input_kg.toLocaleString()}</td><td className="p-3 text-right text-slate-300">{j.output_kg.toLocaleString()}</td><td className={`p-3 text-right font-bold ${j.yield_pct >= 95 ? 'text-emerald-400' : 'text-amber-400'}`}>{j.yield_pct}%</td><td className="p-3"><StatusBadge status={j.status} /></td></tr>))}</tbody></table></div>
+                        </div>
+                    )}
+
+                    {/* ==================== LIVE MONITORING ==================== */}
+                    {activeTab === 'live-monitoring' && liveData && !isTabLoading('live-monitoring') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">📡 Live Production Monitoring</h2>
+                            <div className="glass-card p-4 rounded-xl flex items-center gap-4 text-sm"><span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" /><span className="text-slate-300">Last update: {liveData.timestamp}</span><span className="text-slate-500">|</span><span className="text-slate-300">{liveData.active_shift?.name} ({liveData.active_shift?.time})</span><span className="text-slate-500">|</span><span className="text-slate-300">Supervisor: {liveData.active_shift?.supervisor}</span></div>
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[{ t: 'Running', v: liveData.summary?.running, c: 'emerald' }, { t: 'Idle', v: liveData.summary?.idle, c: 'amber' }, { t: 'Maintenance', v: liveData.summary?.maintenance, c: 'rose' }, { t: 'Avg OEE', v: `${liveData.summary?.avg_oee}%`, c: 'primary' }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className={`text-2xl font-bold text-${s.c}-400`}>{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{liveData.machines?.map((mc: any, i: number) => (<div key={i} className={`glass-card p-5 rounded-2xl border-l-4 ${mc.status === 'running' ? 'border-emerald-500' : mc.status === 'idle' ? 'border-amber-500' : 'border-rose-500'}`}><div className="flex justify-between items-start mb-3"><div><p className="text-white font-bold">{mc.id} — {mc.name}</p><p className="text-xs text-slate-500">{mc.type}</p></div><StatusBadge status={mc.status} /></div>{mc.status === 'running' && (<div className="space-y-2"><div className="flex justify-between text-xs"><span className="text-slate-400">Product</span><span className="text-white">{mc.current_product}</span></div><div className="flex justify-between text-xs"><span className="text-slate-400">Speed</span><span className="text-white">{mc.current_speed_mpm} / {mc.target_speed_mpm} m/min</span></div><div className="flex justify-between text-xs"><span className="text-slate-400">Output</span><span className="text-white">{mc.current_output_kg.toLocaleString()} / {mc.target_output_kg.toLocaleString()} Kg</span></div><div className="flex justify-between text-xs"><span className="text-slate-400">OEE</span><span className={`font-bold ${mc.oee_realtime >= 85 ? 'text-emerald-400' : 'text-amber-400'}`}>{mc.oee_realtime}%</span></div><div className="flex justify-between text-xs"><span className="text-slate-400">Operator</span><span className="text-white">{mc.current_operator}</span></div></div>)}{mc.alerts?.length > 0 && (<div className="mt-2 space-y-1">{mc.alerts.map((a: any, j: number) => (<div key={j} className={`text-xs p-1.5 rounded ${a.type === 'error' ? 'bg-rose-500/10 text-rose-400' : 'bg-amber-500/10 text-amber-400'}`}>⚠ {a.msg}</div>))}</div>)}</div>))}</div>
+                        </div>
+                    )}
+
+                    {/* ==================== USER MANUAL ==================== */}
+                    {activeTab === 'user-manual' && manualData && !isTabLoading('user-manual') && (
+                        <div className="space-y-6 animate-fade-in">
+                            <h2 className="text-2xl font-bold text-white">📖 User Manual / Help Center</h2>
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[{ t: 'Total Manual', v: manualData.summary?.total_manuals }, { t: 'Total Halaman', v: manualData.summary?.total_pages }, { t: 'Total Views', v: manualData.summary?.total_views }, { t: 'Kategori', v: manualData.summary?.categories?.length }].map((s, i) => (
+                                    <div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className="text-2xl font-bold text-white">{s.v}</p></div>
+                                ))}
+                            </div>
+                            <div className="glass-card rounded-2xl overflow-hidden"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]"><th className="text-left p-3 text-slate-400">Modul</th><th className="text-left p-3 text-slate-400">Judul</th><th className="text-left p-3 text-slate-400">Kategori</th><th className="text-left p-3 text-slate-400">Format</th><th className="text-right p-3 text-slate-400">Pages</th><th className="text-left p-3 text-slate-400">Versi</th><th className="text-right p-3 text-slate-400">Views</th></tr></thead><tbody>{manualData.manuals?.map((m: any, i: number) => (<tr key={i} className="border-b border-white/[0.04] hover:bg-white/[0.02]"><td className="p-3 text-slate-400">{m.module}</td><td className="p-3 text-white font-medium">{m.title}</td><td className="p-3 text-slate-400">{m.category}</td><td className="p-3"><span className={`text-xs px-2 py-0.5 rounded-full ${m.format === 'PDF' ? 'bg-rose-500/10 text-rose-400' : m.format === 'Video' ? 'bg-violet-500/10 text-violet-400' : 'bg-blue-500/10 text-blue-400'}`}>{m.format}</span></td><td className="p-3 text-right text-slate-300">{m.pages}</td><td className="p-3 text-slate-400">{m.version}</td><td className="p-3 text-right text-slate-300">{m.views}</td></tr>))}</tbody></table></div>
+                        </div>
+                    )}
+
                 </main>
             </div>
         </div>

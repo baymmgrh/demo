@@ -1201,6 +1201,476 @@ def settings():
     })
 
 
+@app.route("/api/demo/attendance", methods=["GET"])
+@cached_response
+def attendance():
+    """Attendance / Absensi data"""
+    today = datetime.now().strftime("%Y-%m-%d")
+    employees = [
+        {"id": i+1, "nik": f"GMS-{100+i}", "name": name, "department": dept,
+         "shift": random.choice(["Shift 1", "Shift 2", "Shift 3", "Non-Shift"]),
+         "clock_in": f"0{random.randint(5,7)}:{random.randint(0,59):02d}" if random.random() > 0.1 else None,
+         "clock_out": f"{random.randint(14,22)}:{random.randint(0,59):02d}" if random.random() > 0.15 else None,
+         "status": random.choice(["present", "present", "present", "present", "late", "absent", "leave", "sick"]),
+         "overtime_hours": round(random.uniform(0, 3), 1) if random.random() > 0.6 else 0,
+         "method": random.choice(["fingerprint", "face_recognition", "manual"]),
+        }
+        for i, (name, dept) in enumerate([
+            ("Ahmad Sutrisno", "Produksi"), ("Budi Santoso", "Produksi"), ("Cahyo Prabowo", "Produksi"),
+            ("Dewi Lestari", "QC"), ("Eko Prasetyo", "Maintenance"), ("Fitri Handayani", "HRD"),
+            ("Gunawan Setiadi", "Warehouse"), ("Hendra Kusuma", "Produksi"), ("Irawan Yusuf", "Finance"),
+            ("Joko Widodo", "Purchasing"), ("Kartini Sari", "Admin"), ("Lukman Hakim", "Shipping"),
+            ("Mira Anggraini", "QC"), ("Nanda Putra", "Produksi"), ("Oki Rahman", "Maintenance"),
+            ("Putri Wulandari", "HRD"), ("Rendi Saputra", "Produksi"), ("Siti Aminah", "Finance"),
+            ("Tri Wahyudi", "Warehouse"), ("Udin Hermawan", "Produksi"),
+        ])
+    ]
+    present = sum(1 for e in employees if e["status"] == "present")
+    late = sum(1 for e in employees if e["status"] == "late")
+    absent = sum(1 for e in employees if e["status"] in ["absent", "leave", "sick"])
+    return jsonify({
+        "success": True,
+        "data": {
+            "date": today,
+            "employees": employees,
+            "summary": {
+                "total": len(employees),
+                "present": present,
+                "late": late,
+                "absent": absent,
+                "attendance_rate": round((present + late) / len(employees) * 100, 1),
+                "overtime_total": round(sum(e["overtime_hours"] for e in employees), 1),
+            },
+            "by_department": [
+                {"dept": d, "present": random.randint(8, 25), "total": random.randint(20, 30)}
+                for d in ["Produksi", "QC", "Maintenance", "Warehouse", "HRD", "Finance", "Shipping", "Admin", "Purchasing"]
+            ],
+        }
+    })
+
+
+@app.route("/api/demo/work-roster", methods=["GET"])
+@cached_response
+def work_roster():
+    """Work Roster / Shift scheduling"""
+    days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+    shifts = ["Shift 1 (06:00-14:00)", "Shift 2 (14:00-22:00)", "Shift 3 (22:00-06:00)"]
+    roster = []
+    for day in days:
+        for shift in shifts:
+            roster.append({
+                "day": day,
+                "shift": shift,
+                "operators": random.randint(12, 20),
+                "supervisor": random.choice(["Pak Ahmad", "Pak Budi", "Pak Cahyo", "Pak Eko", "Bu Fitri"]),
+                "machines_assigned": random.randint(5, 7),
+                "status": "confirmed" if random.random() > 0.2 else "draft",
+            })
+    return jsonify({
+        "success": True,
+        "data": {
+            "week": f"Minggu ke-{random.randint(1,4)}, Maret 2026",
+            "roster": roster,
+            "summary": {
+                "total_shifts": len(roster),
+                "total_operators_week": sum(r["operators"] for r in roster),
+                "avg_per_shift": round(sum(r["operators"] for r in roster) / len(roster), 1),
+                "confirmed_pct": round(sum(1 for r in roster if r["status"] == "confirmed") / len(roster) * 100, 1),
+            },
+            "shift_rules": [
+                {"rule": "Rotasi shift setiap 2 minggu", "status": "active"},
+                {"rule": "Minimal 8 jam istirahat antar shift", "status": "active"},
+                {"rule": "Maksimal 6 hari kerja per minggu", "status": "active"},
+                {"rule": "Lembur maksimal 3 jam per shift", "status": "active"},
+            ],
+        }
+    })
+
+
+@app.route("/api/demo/production-planning", methods=["GET"])
+@cached_response
+def production_planning():
+    """Production Planning / Schedule Grid"""
+    machines = ["MC-01", "MC-02", "MC-03", "MC-04", "MC-05", "MC-06", "MC-07"]
+    products_list = ["Geotextile 200gsm", "Agrotextile 100gsm", "Filter Fabric 150gsm",
+                     "Medical Nonwoven 50gsm", "Roofing Mat 180gsm", "Construction Sheet 250gsm"]
+    schedule = []
+    for mc in machines:
+        for day_offset in range(7):
+            date = (datetime.now() + timedelta(days=day_offset)).strftime("%Y-%m-%d")
+            if random.random() > 0.15:
+                schedule.append({
+                    "machine": mc,
+                    "date": date,
+                    "product": random.choice(products_list),
+                    "wo_number": f"WO-2603-{random.randint(100,999)}",
+                    "target_kg": random.randint(3000, 8000),
+                    "shift": random.choice(["All Shift", "Shift 1+2", "Shift 2+3"]),
+                    "priority": random.choice(["high", "medium", "low"]),
+                    "status": random.choice(["scheduled", "confirmed", "in_progress", "completed"]),
+                })
+    return jsonify({
+        "success": True,
+        "data": {
+            "period": "1-7 Maret 2026",
+            "schedule": schedule,
+            "summary": {
+                "total_planned": len(schedule),
+                "total_target_kg": sum(s["target_kg"] for s in schedule),
+                "machines_utilized": len(set(s["machine"] for s in schedule)),
+                "high_priority": sum(1 for s in schedule if s["priority"] == "high"),
+                "capacity_utilization": round(len(schedule) / (len(machines) * 7) * 100, 1),
+            },
+        }
+    })
+
+
+@app.route("/api/demo/stock-opname", methods=["GET"])
+@cached_response
+def stock_opname():
+    """Stock Opname / Physical Inventory Count"""
+    items = [
+        {"code": f"RM-{1000+i}", "name": name, "category": cat, "uom": uom,
+         "system_qty": round(random.uniform(500, 15000), 1),
+         "physical_qty": round(random.uniform(480, 15100), 1),
+         "location": random.choice(["Gudang A", "Gudang B", "Gudang C", "Silo 1", "Silo 2"]),
+         "last_count_date": (datetime.now() - timedelta(days=random.randint(1, 30))).strftime("%Y-%m-%d"),
+         "counted_by": random.choice(["Ahmad", "Budi", "Dewi", "Gunawan"]),
+        }
+        for i, (name, cat, uom) in enumerate([
+            ("PP Granule Homo", "Raw Material", "Kg"),
+            ("PP Granule Copo", "Raw Material", "Kg"),
+            ("Masterbatch White", "Additive", "Kg"),
+            ("UV Stabilizer", "Additive", "Kg"),
+            ("Antioxidant", "Additive", "Kg"),
+            ("Geotextile 200gsm", "Finished Good", "Roll"),
+            ("Agrotextile 100gsm", "Finished Good", "Roll"),
+            ("Filter Fabric 150gsm", "Finished Good", "Roll"),
+            ("Core Tube 3\"", "Packaging", "Pcs"),
+            ("Plastik Wrapping", "Packaging", "Roll"),
+            ("Label Sticker", "Packaging", "Pcs"),
+            ("Pallet Kayu", "Packaging", "Pcs"),
+        ])
+    ]
+    for item in items:
+        item["variance"] = round(item["physical_qty"] - item["system_qty"], 1)
+        item["variance_pct"] = round(item["variance"] / item["system_qty"] * 100, 2) if item["system_qty"] > 0 else 0
+        item["status"] = "match" if abs(item["variance_pct"]) < 2 else ("over" if item["variance"] > 0 else "short")
+    return jsonify({
+        "success": True,
+        "data": {
+            "opname_date": datetime.now().strftime("%Y-%m-%d"),
+            "opname_number": "SO-2603-001",
+            "items": items,
+            "summary": {
+                "total_items": len(items),
+                "matched": sum(1 for i in items if i["status"] == "match"),
+                "over": sum(1 for i in items if i["status"] == "over"),
+                "short": sum(1 for i in items if i["status"] == "short"),
+                "total_variance_value": round(sum(abs(i["variance"]) * random.uniform(10, 50) for i in items) * 1000, 0),
+                "accuracy_rate": round(sum(1 for i in items if i["status"] == "match") / len(items) * 100, 1),
+            },
+        }
+    })
+
+
+@app.route("/api/demo/material-issue", methods=["GET"])
+@cached_response
+def material_issue():
+    """Material Issue / Pengeluaran Bahan"""
+    issues = [
+        {
+            "id": i+1,
+            "issue_number": f"MI-2603-{100+i:03d}",
+            "date": (datetime.now() - timedelta(days=random.randint(0, 14))).strftime("%Y-%m-%d"),
+            "wo_number": f"WO-2603-{random.randint(1,50):03d}",
+            "material": mat,
+            "qty_requested": round(random.uniform(100, 5000), 1),
+            "qty_issued": round(random.uniform(100, 5000), 1),
+            "uom": uom,
+            "machine": f"MC-0{random.randint(1,7)}",
+            "requested_by": random.choice(["Operator A", "Operator B", "Operator C", "Supervisor D"]),
+            "approved_by": random.choice(["Pak Ahmad", "Pak Budi", "Bu Fitri"]),
+            "status": random.choice(["issued", "partial", "pending", "returned"]),
+        }
+        for i, (mat, uom) in enumerate([
+            ("PP Granule Homo", "Kg"), ("PP Granule Copo", "Kg"), ("Masterbatch White", "Kg"),
+            ("UV Stabilizer", "Kg"), ("Antioxidant", "Kg"), ("Core Tube 3\"", "Pcs"),
+            ("Plastik Wrapping", "Roll"), ("PP Granule Homo", "Kg"), ("Masterbatch White", "Kg"),
+            ("PP Granule Copo", "Kg"), ("UV Stabilizer", "Kg"), ("Label Sticker", "Pcs"),
+        ])
+    ]
+    return jsonify({
+        "success": True,
+        "data": {
+            "issues": issues,
+            "summary": {
+                "total_issues": len(issues),
+                "issued": sum(1 for i in issues if i["status"] == "issued"),
+                "pending": sum(1 for i in issues if i["status"] == "pending"),
+                "total_kg_issued": round(sum(i["qty_issued"] for i in issues if i["uom"] == "Kg"), 1),
+                "avg_fulfillment_rate": round(sum(min(i["qty_issued"]/i["qty_requested"], 1) for i in issues) / len(issues) * 100, 1),
+            },
+        }
+    })
+
+
+@app.route("/api/demo/payroll", methods=["GET"])
+@cached_response
+def payroll():
+    """HR Payroll detail"""
+    employees = [
+        {
+            "id": i+1,
+            "nik": f"GMS-{100+i}",
+            "name": name,
+            "department": dept,
+            "position": pos,
+            "basic_salary": salary,
+            "allowances": round(salary * random.uniform(0.15, 0.35)),
+            "overtime_pay": round(random.uniform(0, salary * 0.2)),
+            "deductions": round(salary * random.uniform(0.05, 0.15)),
+            "bpjs_tk": round(salary * 0.02),
+            "bpjs_kes": round(salary * 0.01),
+            "pph21": round(salary * random.uniform(0.01, 0.05)),
+            "status": "processed" if random.random() > 0.2 else "pending",
+        }
+        for i, (name, dept, pos, salary) in enumerate([
+            ("Ahmad Sutrisno", "Produksi", "Operator", 4500000),
+            ("Budi Santoso", "Produksi", "Supervisor", 6500000),
+            ("Cahyo Prabowo", "Produksi", "Operator", 4300000),
+            ("Dewi Lestari", "QC", "Inspector", 4800000),
+            ("Eko Prasetyo", "Maintenance", "Teknisi", 5200000),
+            ("Fitri Handayani", "HRD", "HR Staff", 5500000),
+            ("Gunawan Setiadi", "Warehouse", "Keeper", 4600000),
+            ("Hendra Kusuma", "Produksi", "Operator", 4400000),
+            ("Irawan Yusuf", "Finance", "Accountant", 6000000),
+            ("Joko Widodo", "Purchasing", "Buyer", 5300000),
+            ("Kartini Sari", "Admin", "Secretary", 4700000),
+            ("Lukman Hakim", "Shipping", "Driver", 4200000),
+        ])
+    ]
+    for emp in employees:
+        emp["net_salary"] = emp["basic_salary"] + emp["allowances"] + emp["overtime_pay"] - emp["deductions"] - emp["bpjs_tk"] - emp["bpjs_kes"] - emp["pph21"]
+    return jsonify({
+        "success": True,
+        "data": {
+            "period": "Februari 2026",
+            "payroll_number": "PY-2602-001",
+            "employees": employees,
+            "summary": {
+                "total_employees": len(employees),
+                "total_basic": sum(e["basic_salary"] for e in employees),
+                "total_allowances": sum(e["allowances"] for e in employees),
+                "total_overtime": sum(e["overtime_pay"] for e in employees),
+                "total_deductions": sum(e["deductions"] + e["bpjs_tk"] + e["bpjs_kes"] + e["pph21"] for e in employees),
+                "total_net": sum(e["net_salary"] for e in employees),
+                "processed_pct": round(sum(1 for e in employees if e["status"] == "processed") / len(employees) * 100, 1),
+            },
+        }
+    })
+
+
+@app.route("/api/demo/kpi-targets", methods=["GET"])
+@cached_response
+def kpi_targets():
+    """KPI Targets & Achievement"""
+    kpis = [
+        {"category": "Production", "kpi": "Output Harian (Ton)", "target": 45, "actual": round(random.uniform(38, 48), 1), "uom": "Ton/Hari"},
+        {"category": "Production", "kpi": "OEE Rata-rata", "target": 85, "actual": round(random.uniform(80, 92), 1), "uom": "%"},
+        {"category": "Production", "kpi": "Downtime < Target", "target": 5, "actual": round(random.uniform(3, 8), 1), "uom": "% Total Jam"},
+        {"category": "Quality", "kpi": "Quality Rate", "target": 97, "actual": round(random.uniform(95, 99), 1), "uom": "%"},
+        {"category": "Quality", "kpi": "Customer Complaint", "target": 3, "actual": random.randint(1, 5), "uom": "Kasus/Bulan"},
+        {"category": "Quality", "kpi": "CAPA Closure Rate", "target": 90, "actual": round(random.uniform(80, 98), 1), "uom": "%"},
+        {"category": "Delivery", "kpi": "On-Time Delivery", "target": 95, "actual": round(random.uniform(88, 98), 1), "uom": "%"},
+        {"category": "Delivery", "kpi": "Avg Lead Time", "target": 7, "actual": round(random.uniform(5, 10), 1), "uom": "Hari"},
+        {"category": "Finance", "kpi": "Revenue Target", "target": 4500, "actual": round(random.uniform(3800, 5000), 0), "uom": "Jt Rp"},
+        {"category": "Finance", "kpi": "Net Margin", "target": 15, "actual": round(random.uniform(12, 20), 1), "uom": "%"},
+        {"category": "HR", "kpi": "Attendance Rate", "target": 95, "actual": round(random.uniform(90, 98), 1), "uom": "%"},
+        {"category": "HR", "kpi": "Training Hours", "target": 40, "actual": random.randint(25, 50), "uom": "Jam/Bulan"},
+        {"category": "Maintenance", "kpi": "PM Compliance", "target": 95, "actual": round(random.uniform(88, 99), 1), "uom": "%"},
+        {"category": "Maintenance", "kpi": "MTBF", "target": 200, "actual": random.randint(150, 280), "uom": "Jam"},
+        {"category": "Inventory", "kpi": "Inventory Turnover", "target": 8, "actual": round(random.uniform(6, 10), 1), "uom": "x/Tahun"},
+        {"category": "Inventory", "kpi": "Stock Accuracy", "target": 98, "actual": round(random.uniform(95, 100), 1), "uom": "%"},
+    ]
+    for kpi in kpis:
+        if kpi["kpi"] in ["Customer Complaint", "Avg Lead Time", "Downtime < Target"]:
+            kpi["achievement"] = round((kpi["target"] / max(kpi["actual"], 0.1)) * 100, 1)
+        else:
+            kpi["achievement"] = round((kpi["actual"] / max(kpi["target"], 0.1)) * 100, 1)
+        kpi["status"] = "on_track" if kpi["achievement"] >= 95 else ("at_risk" if kpi["achievement"] >= 80 else "behind")
+    return jsonify({
+        "success": True,
+        "data": {
+            "period": "Februari 2026",
+            "kpis": kpis,
+            "summary": {
+                "total_kpis": len(kpis),
+                "on_track": sum(1 for k in kpis if k["status"] == "on_track"),
+                "at_risk": sum(1 for k in kpis if k["status"] == "at_risk"),
+                "behind": sum(1 for k in kpis if k["status"] == "behind"),
+                "overall_score": round(sum(min(k["achievement"], 120) for k in kpis) / len(kpis), 1),
+            },
+            "categories": list(set(k["category"] for k in kpis)),
+        }
+    })
+
+
+@app.route("/api/demo/converting", methods=["GET"])
+@cached_response
+def converting():
+    """Converting process data"""
+    jobs = [
+        {
+            "id": i+1,
+            "job_number": f"CV-2603-{100+i:03d}",
+            "source_wo": f"WO-2603-{random.randint(1,50):03d}",
+            "source_product": src,
+            "target_product": tgt,
+            "process": proc,
+            "machine": f"MC-0{random.randint(5,7)}",
+            "input_kg": round(random.uniform(1000, 5000), 1),
+            "output_kg": round(random.uniform(950, 4800), 1),
+            "waste_kg": round(random.uniform(20, 200), 1),
+            "start_time": f"0{random.randint(6,9)}:{random.randint(0,59):02d}",
+            "end_time": f"{random.randint(14,20)}:{random.randint(0,59):02d}" if random.random() > 0.3 else None,
+            "operator": random.choice(["Ahmad", "Budi", "Cahyo", "Hendra", "Rendi"]),
+            "status": random.choice(["running", "completed", "pending", "quality_check"]),
+        }
+        for i, (src, tgt, proc) in enumerate([
+            ("Geotextile 200gsm Jumbo", "Geotextile 200gsm 4x50m", "Slitting"),
+            ("Agrotextile 100gsm Jumbo", "Agrotextile 100gsm 2.1x100m", "Slitting"),
+            ("Filter Fabric 150gsm Jumbo", "Filter Fabric 150gsm Custom", "Cutting"),
+            ("Medical NW 50gsm Jumbo", "Medical NW 50gsm 1.6x100m", "Slitting"),
+            ("Geotextile 300gsm Jumbo", "Geotextile 300gsm 4x50m", "Slitting"),
+            ("Roofing Mat 180gsm Jumbo", "Roofing Mat 180gsm 1.05x50m", "Slitting + Lamination"),
+            ("Construction Sheet 250gsm", "Construction Sheet Custom", "Cutting + Sewing"),
+            ("Agrotextile 70gsm Jumbo", "Agrotextile 70gsm 2.1x200m", "Slitting"),
+        ])
+    ]
+    for job in jobs:
+        job["yield_pct"] = round(job["output_kg"] / job["input_kg"] * 100, 1) if job["input_kg"] > 0 else 0
+    return jsonify({
+        "success": True,
+        "data": {
+            "jobs": jobs,
+            "summary": {
+                "total_jobs": len(jobs),
+                "running": sum(1 for j in jobs if j["status"] == "running"),
+                "completed": sum(1 for j in jobs if j["status"] == "completed"),
+                "total_input_kg": round(sum(j["input_kg"] for j in jobs), 1),
+                "total_output_kg": round(sum(j["output_kg"] for j in jobs), 1),
+                "avg_yield": round(sum(j["yield_pct"] for j in jobs) / len(jobs), 1),
+                "total_waste_kg": round(sum(j["waste_kg"] for j in jobs), 1),
+            },
+            "processes": ["Slitting", "Cutting", "Lamination", "Sewing", "Rewinding"],
+        }
+    })
+
+
+@app.route("/api/demo/live-monitoring", methods=["GET"])
+@cached_response
+def live_monitoring():
+    """Live Production Monitoring"""
+    machines = [
+        {"id": f"MC-0{i+1}", "name": name, "type": mtype}
+        for i, (name, mtype) in enumerate([
+            ("Spunbond Line 1", "Spunbond"), ("Spunbond Line 2", "Spunbond"),
+            ("Meltblown Line", "Meltblown"), ("Needle Punch", "Needle Punch"),
+            ("Calendar", "Calendar"), ("Slitting 1", "Slitting"),
+            ("Winding/Rewinding", "Winding"),
+        ])
+    ]
+    for mc in machines:
+        mc["status"] = random.choice(["running", "running", "running", "idle", "maintenance"])
+        mc["current_product"] = random.choice(["GT-200", "AG-100", "FF-150", "MN-050", "RM-180"]) if mc["status"] == "running" else None
+        mc["current_speed_mpm"] = round(random.uniform(30, 120), 1) if mc["status"] == "running" else 0
+        mc["target_speed_mpm"] = round(random.uniform(80, 130), 1)
+        mc["current_output_kg"] = round(random.uniform(500, 3500), 1) if mc["status"] == "running" else 0
+        mc["target_output_kg"] = round(random.uniform(3000, 6000), 1)
+        mc["runtime_hours"] = round(random.uniform(2, 8), 1) if mc["status"] == "running" else 0
+        mc["oee_realtime"] = round(random.uniform(75, 95), 1) if mc["status"] == "running" else 0
+        mc["current_operator"] = random.choice(["Ahmad", "Budi", "Cahyo", "Hendra", "Rendi"]) if mc["status"] == "running" else None
+        mc["last_update"] = datetime.now().strftime("%H:%M:%S")
+        mc["alerts"] = []
+        if mc["status"] == "running" and mc["current_speed_mpm"] < mc["target_speed_mpm"] * 0.7:
+            mc["alerts"].append({"type": "warning", "msg": "Speed below target"})
+        if mc["status"] == "maintenance":
+            mc["alerts"].append({"type": "error", "msg": "Under maintenance"})
+
+    return jsonify({
+        "success": True,
+        "data": {
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "machines": machines,
+            "summary": {
+                "total_machines": len(machines),
+                "running": sum(1 for m in machines if m["status"] == "running"),
+                "idle": sum(1 for m in machines if m["status"] == "idle"),
+                "maintenance": sum(1 for m in machines if m["status"] == "maintenance"),
+                "total_output_kg": round(sum(m["current_output_kg"] for m in machines), 1),
+                "avg_oee": round(sum(m["oee_realtime"] for m in machines if m["status"] == "running") / max(sum(1 for m in machines if m["status"] == "running"), 1), 1),
+                "avg_speed_mpm": round(sum(m["current_speed_mpm"] for m in machines if m["status"] == "running") / max(sum(1 for m in machines if m["status"] == "running"), 1), 1),
+                "total_alerts": sum(len(m["alerts"]) for m in machines),
+            },
+            "active_shift": {
+                "name": "Shift 2",
+                "time": "14:00 - 22:00",
+                "supervisor": "Pak Budi Santoso",
+                "total_operators": 18,
+            },
+        }
+    })
+
+
+@app.route("/api/demo/user-manual", methods=["GET"])
+@cached_response
+def user_manual():
+    """User Manual / Help Center"""
+    manuals = [
+        {"id": i+1, "module": mod, "title": title, "category": cat,
+         "pages": random.randint(5, 25), "version": f"v{random.randint(1,3)}.{random.randint(0,9)}",
+         "last_updated": (datetime.now() - timedelta(days=random.randint(5, 90))).strftime("%Y-%m-%d"),
+         "author": random.choice(["IT Team", "QA Team", "Management"]),
+         "format": random.choice(["PDF", "HTML", "Video"]),
+         "views": random.randint(10, 500),
+        }
+        for i, (mod, title, cat) in enumerate([
+            ("Dashboard", "Panduan Executive Dashboard", "Getting Started"),
+            ("Production", "Membuat Work Order Baru", "Production"),
+            ("Production", "Input Produksi Harian", "Production"),
+            ("Sales", "Membuat Sales Order", "Sales"),
+            ("Sales", "Proses Delivery Order", "Sales"),
+            ("Quality", "Proses Inspeksi QC", "Quality"),
+            ("Quality", "Membuat CAPA", "Quality"),
+            ("Warehouse", "Stock Opname Procedure", "Warehouse"),
+            ("Warehouse", "Material Issue & Return", "Warehouse"),
+            ("Finance", "Tutup Buku Bulanan", "Finance"),
+            ("HR", "Input Absensi Karyawan", "HR"),
+            ("HR", "Proses Payroll", "HR"),
+            ("Maintenance", "Jadwal PM (Preventive)", "Maintenance"),
+            ("MRP", "Running MRP Analysis", "Planning"),
+            ("Settings", "Konfigurasi User & Role", "Admin"),
+        ])
+    ]
+    return jsonify({
+        "success": True,
+        "data": {
+            "manuals": manuals,
+            "summary": {
+                "total_manuals": len(manuals),
+                "total_pages": sum(m["pages"] for m in manuals),
+                "total_views": sum(m["views"] for m in manuals),
+                "categories": list(set(m["category"] for m in manuals)),
+                "formats": {"PDF": sum(1 for m in manuals if m["format"] == "PDF"),
+                           "HTML": sum(1 for m in manuals if m["format"] == "HTML"),
+                           "Video": sum(1 for m in manuals if m["format"] == "Video")},
+            },
+            "popular": sorted(manuals, key=lambda x: x["views"], reverse=True)[:5],
+        }
+    })
+
+
 @app.route("/api/demo/overview", methods=["GET"])
 @cached_response
 def overview():
@@ -1236,10 +1706,20 @@ def overview():
                 {"id": "tv", "name": "TV Display", "icon": "tv", "status": "active", "description": "Production Monitoring Board"},
                 {"id": "notifications", "name": "Notifications", "icon": "bell", "status": "active", "description": "System Alerts & Notifications"},
                 {"id": "settings", "name": "Settings", "icon": "cog", "status": "active", "description": "System Configuration"},
+                {"id": "attendance", "name": "Attendance", "icon": "clock", "status": "active", "description": "Absensi & Time Tracking"},
+                {"id": "work-roster", "name": "Work Roster", "icon": "calendar", "status": "active", "description": "Shift Scheduling"},
+                {"id": "production-planning", "name": "Production Planning", "icon": "calendar-days", "status": "active", "description": "Schedule Grid & Capacity"},
+                {"id": "stock-opname", "name": "Stock Opname", "icon": "clipboard-check", "status": "active", "description": "Physical Inventory Count"},
+                {"id": "material-issue", "name": "Material Issue", "icon": "arrow-right-circle", "status": "active", "description": "Material Issuance & Return"},
+                {"id": "payroll", "name": "Payroll", "icon": "currency", "status": "active", "description": "Salary, BPJS & PPh21"},
+                {"id": "kpi", "name": "KPI Targets", "icon": "target", "status": "active", "description": "Target & Achievement Tracking"},
+                {"id": "converting", "name": "Converting", "icon": "scissors", "status": "active", "description": "Slitting, Cutting & Rewinding"},
+                {"id": "live-monitoring", "name": "Live Monitoring", "icon": "signal", "status": "active", "description": "Real-time Machine Monitoring"},
+                {"id": "user-manual", "name": "User Manual", "icon": "book", "status": "active", "description": "Help Center & Documentation"},
                 {"id": "ai", "name": "AI Assistant", "icon": "sparkles", "status": "active", "description": "Smart Analytics & Chatbot"},
             ],
             "stats": {
-                "total_modules": 26,
+                "total_modules": 36,
                 "api_endpoints": "400+",
                 "total_employees": 187,
                 "uptime": "99.9%",
@@ -1253,7 +1733,7 @@ if __name__ == "__main__":
     print("\U0001f3ed ERP DEMO SERVER - PT. Gratia Makmur Sentosa")
     print("=" * 60)
     print(f"\U0001f4e1 Running on http://localhost:5001")
-    print(f"\U0001f4ca Total API Endpoints: 26 modules")
+    print(f"\U0001f4ca Total API Endpoints: 37 (36 modules + overview)")
     print("=" * 60)
     app.run(debug=True, port=5001, host="0.0.0.0")
 
