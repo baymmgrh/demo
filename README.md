@@ -162,7 +162,7 @@ demo/                                    # Root project
 
 | Section | Konten | Interaksi |
 |---------|--------|-----------|
-| **Navbar** | Logo GRATIA ERP + 2 CTA buttons | Fixed top, backdrop-blur |
+| **Navbar** | Logo ERP DEMO + 2 CTA buttons | Fixed top, backdrop-blur |
 | **Hero** | Judul gradient, subtitle, 2 CTA | Fade-in animation on load |
 | **Stats Counter** | 4 animated KPIs (Modul, API, Karyawan, Uptime) | `IntersectionObserver` + counter animation |
 | **Workflow** | 7 step business flow dengan icons | Hover scale effect |
@@ -179,7 +179,7 @@ demo/                                    # Root project
 
 | Element | Detail |
 |---------|--------|
-| **Top Bar** | Fixed, GRATIA ERP logo, "DEMO MODE" badge, tanggal hari ini (id-ID locale) |
+| **Top Bar** | Fixed, ERP DEMO logo, "DEMO MODE" badge, tanggal hari ini (id-ID locale) |
 | **Sidebar** | 26 tab buttons + icons, collapsible (52px mobile / 208px desktop) |
 | **Main Content** | Dynamic tab panels, lazy-loaded data |
 | **Error Banner** | Dismissible rose banner jika fetch gagal |
@@ -587,8 +587,8 @@ app.run(debug=True, port=5001, host="0.0.0.0")
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Demo Sistem ERP PT. Gratia Makmur Sentosa - Solusi Manufacturing Nonwoven Terintegrasi" />
-    <title>Demo ERP - PT. Gratia Makmur Sentosa</title>
+    <meta name="description" content="Demo Sistem ERP - Solusi Manufacturing Terintegrasi" />
+    <title>Demo ERP System</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 ```

@@ -1,5 +1,5 @@
 """
-Demo Backend - PT. Gratia Makmur Sentosa ERP System
+Demo Backend - ERP System
 Flask API serving mock data for demo purposes
 """
 from flask import Flask, jsonify, request
@@ -1172,7 +1172,7 @@ def ai_chat():
     # Default response if no keyword match
     if not best_match or best_score == 0:
         response_text = (
-            "👋 Saya AI Assistant ERP PT. Gratia Makmur Sentosa. "
+            "👋 Saya AI Assistant ERP Demo. "
             "Saya bisa membantu Anda dengan informasi tentang:\n\n"
             "• 📊 **OEE & Produksi** — status mesin, output, work order\n"
             "• 💰 **Sales & Revenue** — penjualan, customer, piutang\n"
@@ -1403,11 +1403,11 @@ def settings():
         "success": True,
         "data": {
             "company": {
-                "name": "PT. Gratia Makmur Sentosa",
+                "name": "Demo Company",
                 "address": "Jl. Raya Industri No. 88, Kawasan Industri MM2100, Bekasi, Jawa Barat 17520",
                 "phone": "+62 21 8998-7654",
-                "email": "info@gratia-sentosa.co.id",
-                "website": "www.gratia-sentosa.co.id",
+                "email": "info@demo-erp.co.id",
+                "website": "www.demo-erp.co.id",
                 "npwp": "01.234.567.8-012.000",
             },
             "system": {
@@ -1922,7 +1922,7 @@ def overview():
     return jsonify({
         "success": True,
         "data": {
-            "company": "PT. Gratia Makmur Sentosa",
+            "company": "Demo Company",
             "system": "Nonwoven Manufacturing ERP",
             "modules": [
                 {"id": "dashboard", "name": "Executive Dashboard", "icon": "chart-bar", "status": "active", "description": "Real-time KPI & Analytics"},
@@ -1974,7 +1974,7 @@ def overview():
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("\U0001f3ed ERP DEMO SERVER - PT. Gratia Makmur Sentosa")
+    print("\U0001f3ed ERP DEMO SERVER")
     print("=" * 60)
     print(f"\U0001f4e1 Running on http://localhost:5001")
     print(f"\U0001f4ca Total API Endpoints: 37 (36 modules + overview)")

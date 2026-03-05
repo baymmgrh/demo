@@ -119,7 +119,7 @@ export default function LandingPage() {
                                 <SparklesIcon className="w-5 h-5 text-white" />
                             </div>
                             <div>
-                                <h1 className="text-base font-bold text-white leading-tight">GRATIA ERP</h1>
+                                <h1 className="text-base font-bold text-white leading-tight">ERP DEMO</h1>
                                 <p className="text-[10px] text-slate-500 font-medium tracking-widest uppercase">Demo System</p>
                             </div>
                         </div>
@@ -148,9 +148,9 @@ export default function LandingPage() {
                             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black mb-6 leading-[1.1] tracking-tight">
                                 <span className="text-white">Sistem ERP</span>
                                 <br />
-                                <span className="gradient-text">PT. Gratia Makmur</span>
+                                <span className="gradient-text">Manufacturing</span>
                                 <br />
-                                <span className="text-white">Sentosa</span>
+                                <span className="text-white">Terintegrasi</span>
                             </h1>
 
                             <p className="text-lg sm:text-xl text-slate-400 max-w-3xl mx-auto mb-10 leading-relaxed text-balance">
@@ -295,10 +295,10 @@ export default function LandingPage() {
                             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center">
                                 <SparklesIcon className="w-4 h-4 text-white" />
                             </div>
-                            <span className="text-sm font-semibold text-white">GRATIA ERP</span>
+                            <span className="text-sm font-semibold text-white">ERP DEMO</span>
                             <span className="text-xs text-slate-600">Demo</span>
                         </div>
-                        <p className="text-xs text-slate-600">© 2024-2026 PT. Gratia Makmur Sentosa. All rights reserved.</p>
+                        <p className="text-xs text-slate-600">© 2024-2026 ERP Demo System. All rights reserved.</p>
                     </div>
                 </footer>
             </div>

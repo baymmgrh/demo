@@ -61,7 +61,7 @@ export default function LoginPage() {
                             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-2xl">🏭</div>
                             <div>
                                 <h1 className="text-2xl font-bold text-white">ERP System</h1>
-                                <p className="text-sm text-slate-500">PT. Gratia Makmur Sentosa</p>
+                                <p className="text-sm text-slate-500">Manufacturing ERP</p>
                             </div>
                         </div>
                         <p className="text-slate-400 text-sm leading-relaxed">
@@ -88,7 +88,7 @@ export default function LoginPage() {
                     </div>
 
                     <div className="pt-4 border-t border-white/[0.06]">
-                        <p className="text-xs text-slate-600">© 2026 PT. Gratia Makmur Sentosa — Demo Version</p>
+                        <p className="text-xs text-slate-600">© 2026 ERP Demo — Demo Version</p>
                     </div>
                 </div>
 
@@ -98,7 +98,7 @@ export default function LoginPage() {
                         {/* Mobile branding */}
                         <div className="flex items-center gap-3 mb-8 lg:hidden">
                             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-xl">🏭</div>
-                            <div><h1 className="text-lg font-bold text-white">ERP System</h1><p className="text-xs text-slate-500">PT. Gratia Makmur Sentosa</p></div>
+                            <div><h1 className="text-lg font-bold text-white">ERP System</h1><p className="text-xs text-slate-500">Manufacturing ERP</p></div>
                         </div>
 
                         <div className="mb-6">

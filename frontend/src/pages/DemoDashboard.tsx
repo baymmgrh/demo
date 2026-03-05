@@ -319,7 +319,7 @@ export default function DemoDashboard() {
                         <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center">
                             <SparklesIcon className="w-4 h-4 text-white" />
                         </div>
-                        <span className="text-sm font-bold text-white">GRATIA ERP</span>
+                        <span className="text-sm font-bold text-white">ERP DEMO</span>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold">DEMO MODE</span>
                     </div>
                     <div className="flex items-center gap-4">
