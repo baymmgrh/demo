@@ -3,7 +3,7 @@
 > **Interactive Demo** untuk Sistem ERP Manufaktur Nonwoven Terintegrasi  
 > **26 modul** · **27 API endpoints** · **400+ data points** · **1 AI Assistant**
 
-Demo ini menampilkan fitur-fitur utama Sistem ERP PT. Gratia Makmur Sentosa dalam mode interaktif. Dibangun dengan Flask (backend) + React/TypeScript (frontend), menampilkan data mock realistis yang konsisten, lazy-loaded per modul, dengan AI Assistant berbasis keyword matching.
+Demo ini menampilkan fitur-fitur utama Sistem ERP dalam mode interaktif. Dibangun dengan Flask (backend) + React/TypeScript (frontend), menampilkan data mock realistis yang konsisten, lazy-loaded per modul, dengan AI Assistant berbasis keyword matching.
 
 [![Python](https://img.shields.io/badge/Python-3.10+-3776ab?logo=python&logoColor=white)]()
 [![Flask](https://img.shields.io/badge/Flask-3.0-000000?logo=flask&logoColor=white)]()
