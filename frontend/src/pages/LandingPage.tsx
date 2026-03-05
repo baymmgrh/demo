@@ -124,10 +124,10 @@ export default function LandingPage() {
                             </div>
                         </div>
                         <div className="flex items-center gap-3">
-                            <Link to="/demo" className="hidden sm:flex items-center gap-2 px-5 py-2 text-sm font-medium text-white bg-white/[0.06] hover:bg-white/[0.12] rounded-xl border border-white/[0.08] transition-all duration-300">
+                            <Link to="/login" className="hidden sm:flex items-center gap-2 px-5 py-2 text-sm font-medium text-white bg-white/[0.06] hover:bg-white/[0.12] rounded-xl border border-white/[0.08] transition-all duration-300">
                                 <PlayIcon className="w-4 h-4" /> Live Demo
                             </Link>
-                            <Link to="/demo" className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-primary-600 to-accent-600 hover:from-primary-500 hover:to-accent-500 rounded-xl shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 transition-all duration-300 hover:-translate-y-0.5">
+                            <Link to="/login" className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-primary-600 to-accent-600 hover:from-primary-500 hover:to-accent-500 rounded-xl shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 transition-all duration-300 hover:-translate-y-0.5">
                                 Mulai Demo <ArrowRightIcon className="w-4 h-4" />
                             </Link>
                         </div>
@@ -162,7 +162,7 @@ export default function LandingPage() {
                             </p>
 
                             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                                <Link to="/demo" className="group w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 text-base font-bold text-white bg-gradient-to-r from-primary-600 to-accent-600 hover:from-primary-500 hover:to-accent-500 rounded-2xl shadow-2xl shadow-primary-500/25 hover:shadow-primary-500/40 transition-all duration-500 hover:-translate-y-1">
+                                <Link to="/login" className="group w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 text-base font-bold text-white bg-gradient-to-r from-primary-600 to-accent-600 hover:from-primary-500 hover:to-accent-500 rounded-2xl shadow-2xl shadow-primary-500/25 hover:shadow-primary-500/40 transition-all duration-500 hover:-translate-y-1">
                                     <RocketLaunchIcon className="w-5 h-5" />
                                     Lihat Demo Interaktif
                                     <ArrowRightIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -229,7 +229,7 @@ export default function LandingPage() {
                             {modules.map((mod, i) => {
                                 const Icon = iconMap[mod.icon] || CubeIcon
                                 return (
-                                    <Link key={mod.id} to="/demo"
+                                    <Link key={mod.id} to="/login"
                                         className={`glass-card-hover p-6 group cursor-pointer ${i === activeModule ? 'ring-1 ring-primary-500/40 bg-white/[0.06]' : ''}`}
                                         style={{ animationDelay: `${i * 80}ms` }}
                                     >
@@ -280,7 +280,7 @@ export default function LandingPage() {
                                 <p className="text-lg text-slate-400 mb-8 max-w-xl mx-auto">
                                     Jelajahi demo interaktif dengan data real-time dari semua modul ERP.
                                 </p>
-                                <Link to="/demo" className="inline-flex items-center gap-3 px-10 py-4 text-lg font-bold text-white bg-gradient-to-r from-primary-600 to-accent-600 hover:from-primary-500 hover:to-accent-500 rounded-2xl shadow-2xl shadow-primary-500/25 hover:shadow-primary-500/40 transition-all duration-500 hover:-translate-y-1">
+                                <Link to="/login" className="inline-flex items-center gap-3 px-10 py-4 text-lg font-bold text-white bg-gradient-to-r from-primary-600 to-accent-600 hover:from-primary-500 hover:to-accent-500 rounded-2xl shadow-2xl shadow-primary-500/25 hover:shadow-primary-500/40 transition-all duration-500 hover:-translate-y-1">
                                     <PlayIcon className="w-6 h-6" /> Mulai Demo Sekarang
                                 </Link>
                             </div>

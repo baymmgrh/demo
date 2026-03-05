@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
     ChartBarIcon, CogIcon, ShieldCheckIcon, UsersIcon, BuildingStorefrontIcon,
     SparklesIcon, ArrowLeftIcon, BanknotesIcon, ShoppingCartIcon,
@@ -174,6 +174,9 @@ interface AiMessage {
 }
 
 export default function DemoDashboard() {
+    const navigate = useNavigate()
+    const demoUser = JSON.parse(localStorage.getItem('demo_user') || '{"name":"Admin","role":"Administrator","avatar":"👨‍💼"}')
+    const handleLogout = () => { localStorage.removeItem('demo_logged_in'); localStorage.removeItem('demo_user'); navigate('/login') }
     const [activeTab, setActiveTab] = useState('dashboard')
     // Lazy-loaded data cache — only fetched when tab is first opened
     const [tabData, setTabData] = useState<Record<string, ModuleData | null>>({})
@@ -319,8 +322,20 @@ export default function DemoDashboard() {
                         <span className="text-sm font-bold text-white">GRATIA ERP</span>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold">DEMO MODE</span>
                     </div>
-                    <div className="text-xs text-slate-500">
-                        {new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    <div className="flex items-center gap-4">
+                        <div className="text-xs text-slate-500 hidden md:block">
+                            {new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                        </div>
+                        <div className="flex items-center gap-2 pl-4 border-l border-white/[0.06]">
+                            <span className="text-lg">{demoUser.avatar}</span>
+                            <div className="hidden sm:block">
+                                <p className="text-xs text-white font-medium leading-tight">{demoUser.name}</p>
+                                <p className="text-[10px] text-slate-500 leading-tight">{demoUser.role}</p>
+                            </div>
+                            <button onClick={handleLogout} className="ml-2 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.06] text-[10px] text-slate-400 hover:text-rose-400 hover:border-rose-500/20 hover:bg-rose-500/5 transition-all" title="Logout">
+                                Logout
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
