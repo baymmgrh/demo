@@ -272,22 +272,266 @@ def sales():
 @app.route("/api/demo/production", methods=["GET"])
 @cached_response
 def production():
+    machines = generate_machine_data()
+
+    # Detailed Work Orders (15 WOs)
+    products_wo = [
+        ("Geotextile 200gsm", "GT-200", 200), ("Filter Fabric 150gsm", "FF-150", 150),
+        ("Agrotextile 100gsm", "AG-100", 100), ("Roofing Mat 180gsm", "RM-180", 180),
+        ("Automotive Felt 250gsm", "AF-250", 250), ("Medical Nonwoven 50gsm", "MN-050", 50),
+        ("Insulation Mat 300gsm", "IM-300", 300), ("Wipes Base 40gsm", "WB-040", 40),
+        ("Construction Sheet 200gsm", "CS-200", 200), ("Geotextile 300gsm", "GT-300", 300),
+        ("Crop Cover 70gsm", "CC-070", 70), ("Filter Bag 180gsm", "FB-180", 180),
+        ("Road Separator 250gsm", "RS-250", 250), ("Drainage Filter 120gsm", "DF-120", 120),
+        ("Insulation Roll 350gsm", "IR-350", 350),
+    ]
+    work_orders = []
+    for i, (pname, pcode, gsm) in enumerate(products_wo):
+        wo_status = random.choice(["in_progress", "in_progress", "in_progress", "completed", "completed", "pending", "on_hold", "quality_check"])
+        progress = 100 if wo_status == "completed" else (random.randint(5, 95) if wo_status == "in_progress" else (0 if wo_status == "pending" else random.randint(60, 99)))
+        start_date = datetime.now() - timedelta(days=random.randint(0, 21))
+        target_kg = random.randint(3000, 12000)
+        actual_kg = round(target_kg * progress / 100) if progress > 0 else 0
+        mc = f"MC-0{random.randint(1,7)}"
+        width = random.choice([2.1, 3.2, 4.0, 4.2, 5.0])
+        wo = {
+            "id": f"WO-2603-{100+i:03d}",
+            "product": pname,
+            "product_code": pcode,
+            "gsm": gsm,
+            "width_m": width,
+            "machine": mc,
+            "target_kg": target_kg,
+            "actual_kg": actual_kg,
+            "progress": progress,
+            "status": wo_status,
+            "priority": random.choice(["high", "medium", "low"]),
+            "customer": random.choice(["PT Jaya Konstruksi", "CV Maju Bersama", "PT Adi Karya", "PT Global Teknik", "PT Sentosa Abadi", "PT Indo Perkasa"]),
+            "so_number": f"SO-2603-{random.randint(1,50):03d}",
+            "start_date": start_date.strftime("%Y-%m-%d"),
+            "due_date": (start_date + timedelta(days=random.randint(3, 14))).strftime("%Y-%m-%d"),
+            "end_date": (start_date + timedelta(days=random.randint(2, 10))).strftime("%Y-%m-%d") if wo_status == "completed" else None,
+            "shift_assignment": random.choice(["All Shift", "Shift 1+2", "Shift 2+3"]),
+            "operator_count": random.randint(3, 6),
+            "supervisor": random.choice(["Pak Ahmad", "Pak Budi", "Pak Cahyo", "Bu Fitri"]),
+            "speed_mpm": round(random.uniform(30, 120), 1),
+            "target_speed_mpm": round(random.uniform(80, 130), 1),
+            "defect_rate": round(random.uniform(0.5, 5.0), 2),
+            "yield_pct": round(random.uniform(92, 99), 1),
+            "notes": random.choice(["", "Urgent order", "Custom width", "Re-run from WO-098", "Premium grade", ""]),
+            "bom_items": [
+                {"material": "PP Granule", "required_kg": round(target_kg * random.uniform(0.85, 0.95), 1), "issued_kg": round(target_kg * random.uniform(0.80, 0.95), 1), "status": random.choice(["issued", "partial", "pending"])},
+                {"material": "Masterbatch", "required_kg": round(target_kg * random.uniform(0.02, 0.05), 1), "issued_kg": round(target_kg * random.uniform(0.02, 0.05), 1), "status": "issued"},
+                {"material": "UV Stabilizer", "required_kg": round(target_kg * random.uniform(0.005, 0.02), 1), "issued_kg": round(target_kg * random.uniform(0.005, 0.02), 1), "status": "issued"},
+            ],
+            "timeline": [
+                {"event": "WO Created", "date": start_date.strftime("%Y-%m-%d %H:%M"), "by": "System"},
+                {"event": "Material Issued", "date": (start_date + timedelta(hours=random.randint(1, 4))).strftime("%Y-%m-%d %H:%M"), "by": "Warehouse"},
+                {"event": "Production Started", "date": (start_date + timedelta(hours=random.randint(4, 8))).strftime("%Y-%m-%d %H:%M"), "by": mc},
+            ] + ([{"event": "QC Inspection", "date": (start_date + timedelta(days=random.randint(1, 3))).strftime("%Y-%m-%d %H:%M"), "by": "QC Team"}] if progress > 50 else [])
+              + ([{"event": "Production Completed", "date": (start_date + timedelta(days=random.randint(3, 7))).strftime("%Y-%m-%d %H:%M"), "by": mc}] if wo_status == "completed" else []),
+        }
+        work_orders.append(wo)
+
+    # Shift Production Records (last 7 days, 3 shifts each)
+    shifts = ["Shift 1 (06:00-14:00)", "Shift 2 (14:00-22:00)", "Shift 3 (22:00-06:00)"]
+    shift_production = []
+    for day_offset in range(7):
+        date = (datetime.now() - timedelta(days=day_offset)).strftime("%Y-%m-%d")
+        for shift in shifts:
+            output_kg = round(random.uniform(3000, 7000), 1)
+            target_kg_shift = round(random.uniform(5000, 7500), 1)
+            waste_kg = round(output_kg * random.uniform(0.01, 0.05), 1)
+            shift_production.append({
+                "date": date,
+                "shift": shift,
+                "machine": f"MC-0{random.randint(1,4)}",
+                "product": random.choice(["GT-200", "AG-100", "FF-150", "MN-050"]),
+                "target_kg": target_kg_shift,
+                "actual_kg": output_kg,
+                "achievement_pct": round(output_kg / target_kg_shift * 100, 1),
+                "waste_kg": waste_kg,
+                "waste_pct": round(waste_kg / output_kg * 100, 2),
+                "runtime_hours": round(random.uniform(6.5, 8.0), 1),
+                "downtime_hours": round(random.uniform(0, 1.5), 1),
+                "speed_avg_mpm": round(random.uniform(50, 110), 1),
+                "operator": random.choice(["Ahmad", "Budi", "Cahyo", "Hendra", "Rendi"]),
+                "supervisor": random.choice(["Pak Ahmad", "Pak Budi"]),
+                "oee": round(random.uniform(75, 95), 1),
+                "quality_rate": round(random.uniform(96, 100), 1),
+                "rolls_produced": random.randint(10, 35),
+                "notes": random.choice(["", "Speed reduced due to material issue", "Changeover at 10:30", "Normal operation", ""]),
+            })
+
+    # Downtime Log (last 14 incidents)
+    downtime_reasons = [
+        ("Breakdown - Motor", "Mechanical"), ("Breakdown - Belt", "Mechanical"),
+        ("Material Changeover", "Planned"), ("Product Changeover", "Planned"),
+        ("Quality Issue - Fabric Defect", "Quality"), ("Cleaning & Maintenance", "Planned"),
+        ("Electrical Fault", "Electrical"), ("Bearing Failure", "Mechanical"),
+        ("No Material (Hopper Empty)", "Material"), ("Cooling System Issue", "Mechanical"),
+        ("Die Head Cleaning", "Planned"), ("Sensor Malfunction", "Electrical"),
+        ("Web Break", "Process"), ("Temperature Control Issue", "Process"),
+    ]
+    downtime_log = []
+    for i, (reason, category) in enumerate(downtime_reasons):
+        start_time = datetime.now() - timedelta(days=random.randint(0, 7), hours=random.randint(0, 23))
+        duration_min = random.randint(10, 180)
+        downtime_log.append({
+            "id": i + 1,
+            "date": start_time.strftime("%Y-%m-%d"),
+            "start_time": start_time.strftime("%H:%M"),
+            "end_time": (start_time + timedelta(minutes=duration_min)).strftime("%H:%M"),
+            "duration_min": duration_min,
+            "machine": f"MC-0{random.randint(1,7)}",
+            "reason": reason,
+            "category": category,
+            "shift": random.choice(["Shift 1", "Shift 2", "Shift 3"]),
+            "reported_by": random.choice(["Operator A", "Operator B", "Supervisor"]),
+            "action_taken": random.choice(["Part replaced", "Cleaned & restarted", "Repaired on site", "Scheduled maintenance", "Material refilled", "Sensor recalibrated"]),
+            "status": random.choice(["resolved", "resolved", "resolved", "pending", "in_progress"]),
+        })
+
+    # Production Records (daily summary, 14 days)
+    production_records = []
+    for day_offset in range(14):
+        date = (datetime.now() - timedelta(days=day_offset)).strftime("%Y-%m-%d")
+        total_output = round(random.uniform(30, 50), 1)
+        production_records.append({
+            "date": date,
+            "total_output_ton": total_output,
+            "target_ton": round(random.uniform(40, 50), 1),
+            "machines_running": random.randint(5, 7),
+            "total_rolls": random.randint(80, 180),
+            "total_downtime_hours": round(random.uniform(1, 8), 1),
+            "avg_oee": round(random.uniform(78, 94), 1),
+            "avg_quality_rate": round(random.uniform(96, 99.5), 1),
+            "waste_ton": round(total_output * random.uniform(0.01, 0.04), 2),
+            "energy_kwh": round(total_output * random.uniform(180, 250), 0),
+            "shifts_active": 3,
+            "wo_completed": random.randint(0, 3),
+            "wo_started": random.randint(0, 2),
+        })
+
+    # Product Changeover Log
+    changeover_log = [
+        {
+            "id": i + 1,
+            "date": (datetime.now() - timedelta(days=random.randint(0, 10))).strftime("%Y-%m-%d"),
+            "machine": f"MC-0{random.randint(1,4)}",
+            "from_product": frm,
+            "to_product": to,
+            "from_gsm": gsm_from,
+            "to_gsm": gsm_to,
+            "changeover_type": random.choice(["GSM Change", "Width Change", "Product Change", "Color Change"]),
+            "duration_min": random.randint(15, 120),
+            "planned_min": random.randint(20, 90),
+            "waste_kg": round(random.uniform(30, 300), 1),
+            "operator": random.choice(["Ahmad", "Budi", "Cahyo"]),
+            "status": random.choice(["completed", "completed", "in_progress"]),
+        }
+        for i, (frm, to, gsm_from, gsm_to) in enumerate([
+            ("GT-200", "GT-300", 200, 300), ("AG-100", "FF-150", 100, 150),
+            ("MN-050", "WB-040", 50, 40), ("RM-180", "CS-200", 180, 200),
+            ("GT-300", "AG-100", 300, 100), ("FF-150", "IM-300", 150, 300),
+            ("CC-070", "AG-100", 70, 100), ("WB-040", "MN-050", 40, 50),
+        ])
+    ]
+
+    # Efficiency Analysis
+    efficiency_by_machine = []
+    for mc in machines:
+        efficiency_by_machine.append({
+            "machine": mc["code"],
+            "name": mc["name"],
+            "planned_hours": round(random.uniform(140, 168), 1),
+            "actual_hours": round(random.uniform(110, 160), 1),
+            "downtime_hours": round(random.uniform(5, 30), 1),
+            "changeover_hours": round(random.uniform(2, 10), 1),
+            "output_ton": round(random.uniform(80, 220), 1),
+            "target_ton": round(random.uniform(150, 250), 1),
+            "oee": mc["oee"],
+            "availability": mc["availability"],
+            "performance": mc["performance"],
+            "quality_rate": mc["quality"],
+            "mtbf_hours": random.randint(50, 300),
+            "mttr_hours": round(random.uniform(0.5, 4), 1),
+            "total_rolls": random.randint(200, 800),
+        })
+
+    # Traceability (last 10 production batches)
+    traceability = [
+        {
+            "batch_id": f"BATCH-2603-{100+i:03d}",
+            "wo_number": f"WO-2603-{random.randint(100,115):03d}",
+            "product": random.choice(["GT-200", "AG-100", "FF-150", "MN-050", "RM-180"]),
+            "machine": f"MC-0{random.randint(1,4)}",
+            "date": (datetime.now() - timedelta(days=random.randint(0, 7))).strftime("%Y-%m-%d"),
+            "shift": random.choice(["Shift 1", "Shift 2", "Shift 3"]),
+            "rolls": [
+                {
+                    "roll_id": f"R-{1000 + i*5 + j}",
+                    "length_m": random.randint(80, 200),
+                    "width_m": random.choice([2.1, 3.2, 4.0]),
+                    "weight_kg": round(random.uniform(50, 250), 1),
+                    "gsm_actual": round(random.uniform(195, 205), 1) if "GT-200" in ["GT-200"] else round(random.uniform(95, 105), 1),
+                    "qc_status": random.choice(["Pass", "Pass", "Pass", "Fail"]),
+                }
+                for j in range(random.randint(3, 6))
+            ],
+            "raw_materials": [
+                {"material": "PP Granule Homo", "lot": f"LOT-{random.randint(100,999)}", "qty_kg": round(random.uniform(200, 500), 1)},
+                {"material": "Masterbatch", "lot": f"LOT-{random.randint(100,999)}", "qty_kg": round(random.uniform(5, 20), 1)},
+            ],
+            "operator": random.choice(["Ahmad", "Budi", "Cahyo"]),
+            "qc_inspector": random.choice(["Dewi", "Mira"]),
+        }
+        for i in range(10)
+    ]
+
+    # Summary KPIs
+    total_output_today = round(sum(s["actual_kg"] for s in shift_production if s["date"] == datetime.now().strftime("%Y-%m-%d")) / 1000, 1)
+    active_wos = sum(1 for w in work_orders if w["status"] == "in_progress")
+    completed_wos = sum(1 for w in work_orders if w["status"] == "completed")
+    running_machines = sum(1 for m in machines if m["status"] == "running")
+    avg_oee = round(sum(m["oee"] for m in machines) / len(machines), 1) if machines else 0
+    total_downtime_today = round(sum(d["duration_min"] for d in downtime_log if d["date"] == datetime.now().strftime("%Y-%m-%d")) / 60, 1)
+
     return jsonify({
         "success": True,
         "data": {
-            "machines": generate_machine_data(),
+            "summary": {
+                "output_today_ton": total_output_today,
+                "target_today_ton": 45,
+                "active_work_orders": active_wos,
+                "completed_work_orders": completed_wos,
+                "pending_work_orders": sum(1 for w in work_orders if w["status"] == "pending"),
+                "on_hold_work_orders": sum(1 for w in work_orders if w["status"] == "on_hold"),
+                "machines_running": running_machines,
+                "machines_total": len(machines),
+                "avg_oee": avg_oee,
+                "avg_quality_rate": round(sum(s["quality_rate"] for s in shift_production[:3]) / min(3, len(shift_production)), 1) if shift_production else 0,
+                "total_downtime_today_hours": total_downtime_today,
+                "total_rolls_today": sum(s["rolls_produced"] for s in shift_production if s["date"] == datetime.now().strftime("%Y-%m-%d")),
+                "changeovers_today": sum(1 for c in changeover_log if c["date"] == datetime.now().strftime("%Y-%m-%d")),
+                "defect_rate_avg": round(sum(w["defect_rate"] for w in work_orders) / len(work_orders), 2),
+                "yield_avg": round(sum(w["yield_pct"] for w in work_orders) / len(work_orders), 1),
+            },
+            "machines": machines,
             "production_trend": generate_production_data(),
-            "work_orders": [
-                {"id": f"WO-{i}", "product": p, "qty": random.randint(10, 100),
-                 "machine": f"MC-0{random.randint(1,7)}", "progress": random.randint(0, 100),
-                 "status": random.choice(["in_progress", "completed", "pending", "in_progress"]),
-                 "start_date": (datetime.now() - timedelta(days=random.randint(0, 14))).strftime("%Y-%m-%d")}
-                for i, p in enumerate([
-                    "Geotextile 200gsm", "Filter Fabric 150gsm", "Agrotextile 100gsm",
-                    "Roofing Mat 180gsm", "Automotive Felt 250gsm", "Medical Nonwoven 50gsm",
-                    "Insulation Mat 300gsm", "Wipes Base 40gsm"
-                ], start=101)
-            ]
+            "work_orders": work_orders,
+            "shift_production": shift_production,
+            "downtime_log": downtime_log,
+            "production_records": production_records,
+            "changeover_log": changeover_log,
+            "efficiency_by_machine": efficiency_by_machine,
+            "traceability": traceability,
+            "downtime_summary": {
+                "total_incidents": len(downtime_log),
+                "total_hours": round(sum(d["duration_min"] for d in downtime_log) / 60, 1),
+                "by_category": {cat: {"count": sum(1 for d in downtime_log if d["category"] == cat), "hours": round(sum(d["duration_min"] for d in downtime_log if d["category"] == cat) / 60, 1)} for cat in set(d["category"] for d in downtime_log)},
+                "top_reason": max(set(d["reason"] for d in downtime_log), key=lambda r: sum(1 for d in downtime_log if d["reason"] == r)),
+            },
         }
     })
 

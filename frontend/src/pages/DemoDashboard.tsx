@@ -406,53 +406,327 @@ export default function DemoDashboard() {
                     )}
 
                     {/* ==================== PRODUCTION ==================== */}
-                    {activeTab === 'production' && prodData && (
-                        <div className="space-y-6 animate-fade-in">
-                            <h2 className="text-2xl font-bold text-white">Modul Produksi</h2>
-                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                                <KpiCard title="Active WO" value={prodData.work_orders?.filter((w: any) => w.status === 'in_progress').length || 0} unit="" icon={CogIcon} color="from-blue-500 to-indigo-600" />
-                                <KpiCard title="Completed" value={prodData.work_orders?.filter((w: any) => w.status === 'completed').length || 0} unit="" icon={CheckCircleIcon} color="from-emerald-500 to-teal-600" />
-                                <KpiCard title="Mesin Running" value={prodData.machines?.filter((m: any) => m.status === 'running').length || 0} unit={`/ ${prodData.machines?.length || 0}`} icon={CogIcon} color="from-violet-500 to-purple-600" />
-                                <KpiCard title="OEE Avg" value={(prodData.machines?.reduce((a: number, m: any) => a + m.oee, 0) / (prodData.machines?.length || 1)).toFixed(1)} unit="%" icon={ChartBarIcon} color="from-amber-500 to-orange-600" />
-                            </div>
-                            <div className="glass-card p-6 rounded-2xl">
-                                <h3 className="text-sm font-semibold text-white mb-4">📋 Work Orders</h3>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm">
-                                        <thead><tr className="border-b border-white/[0.06]">
-                                            {['WO ID', 'Product', 'Machine', 'Qty', 'Progress', 'Status'].map(h => <th key={h} className="text-left py-3 px-3 text-xs text-slate-500 font-medium uppercase tracking-wider">{h}</th>)}
-                                        </tr></thead>
-                                        <tbody>
-                                            {prodData.work_orders?.map((wo: any) => (
-                                                <tr key={wo.id} className="border-b border-white/[0.03] hover:bg-white/[0.02]">
-                                                    <td className="py-3 px-3 font-mono text-primary-400 text-xs">{wo.id}</td>
-                                                    <td className="py-3 px-3 text-white">{wo.product}</td>
-                                                    <td className="py-3 px-3 text-slate-400">{wo.machine}</td>
-                                                    <td className="py-3 px-3 text-white">{wo.qty} ton</td>
-                                                    <td className="py-3 px-3"><div className="flex items-center gap-2"><div className="flex-1 bg-slate-800 rounded-full h-1.5"><div className="h-1.5 rounded-full bg-gradient-to-r from-primary-500 to-accent-500" style={{ width: `${wo.progress}%` }} /></div><span className="text-xs text-slate-400">{wo.progress}%</span></div></td>
-                                                    <td className="py-3 px-3"><StatusBadge status={wo.status} /></td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
+                    {activeTab === 'production' && prodData && !isTabLoading('production') && (() => {
+                        const [prodSubTab, setProdSubTab] = React.useState('overview')
+                        const [expandedWO, setExpandedWO] = React.useState<string | null>(null)
+                        const subTabs = [
+                            { id: 'overview', label: '📊 Overview' },
+                            { id: 'work-orders', label: '📋 Work Orders' },
+                            { id: 'shift-prod', label: '🔄 Shift Production' },
+                            { id: 'machines', label: '⚙️ Machine Status' },
+                            { id: 'downtime', label: '⏱️ Downtime' },
+                            { id: 'changeover', label: '🔀 Changeover' },
+                            { id: 'efficiency', label: '📈 Efficiency' },
+                            { id: 'traceability', label: '🔍 Traceability' },
+                        ]
+                        return (
+                            <div className="space-y-6 animate-fade-in">
+                                <h2 className="text-2xl font-bold text-white">🏭 Modul Produksi</h2>
+
+                                {/* Production Sub-Tabs */}
+                                <div className="flex flex-wrap gap-2">
+                                    {subTabs.map(st => (
+                                        <button key={st.id} onClick={() => setProdSubTab(st.id)}
+                                            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${prodSubTab === st.id ? 'bg-primary-500/20 text-primary-300 border border-primary-500/30' : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'}`}>
+                                            {st.label}
+                                        </button>
+                                    ))}
                                 </div>
+
+                                {/* === OVERVIEW === */}
+                                {prodSubTab === 'overview' && (<>
+                                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                        <KpiCard title="Output Hari Ini" value={prodData.summary?.output_today_ton} unit="Ton" icon={CubeIcon} color="from-blue-500 to-indigo-600" />
+                                        <KpiCard title="Active WO" value={prodData.summary?.active_work_orders} unit={`/ ${prodData.work_orders?.length || 0}`} icon={CogIcon} color="from-emerald-500 to-teal-600" />
+                                        <KpiCard title="Mesin Running" value={prodData.summary?.machines_running} unit={`/ ${prodData.summary?.machines_total}`} icon={CogIcon} color="from-violet-500 to-purple-600" />
+                                        <KpiCard title="OEE Avg" value={prodData.summary?.avg_oee} unit="%" icon={ChartBarIcon} color="from-amber-500 to-orange-600" />
+                                    </div>
+                                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                        {[
+                                            { t: 'Quality Rate', v: `${prodData.summary?.avg_quality_rate}%`, c: 'emerald' },
+                                            { t: 'Yield Avg', v: `${prodData.summary?.yield_avg}%`, c: 'blue' },
+                                            { t: 'Downtime (Hari Ini)', v: `${prodData.summary?.total_downtime_today_hours}h`, c: 'rose' },
+                                            { t: 'Rolls Hari Ini', v: prodData.summary?.total_rolls_today, c: 'violet' },
+                                        ].map((s, i) => (<div key={i} className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">{s.t}</p><p className={`text-xl font-bold text-${s.c}-400`}>{s.v}</p></div>))}
+                                    </div>
+                                    <div className="glass-card p-6 rounded-2xl">
+                                        <h3 className="text-sm font-semibold text-white mb-4">📈 Production Trend (12 Bulan)</h3>
+                                        <ResponsiveContainer width="100%" height={300}>
+                                            <AreaChart data={prodData.production_trend}>
+                                                <defs><linearGradient id="gradOutput" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} /><stop offset="95%" stopColor="#6366f1" stopOpacity={0} /></linearGradient></defs>
+                                                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                                                <XAxis dataKey="month" stroke="#475569" tick={{ fontSize: 11 }} />
+                                                <YAxis stroke="#475569" tick={{ fontSize: 11 }} />
+                                                <Tooltip contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', fontSize: 12 }} />
+                                                <Area type="monotone" dataKey="output_tons" stroke="#6366f1" fill="url(#gradOutput)" name="Output (Ton)" />
+                                                <Line type="monotone" dataKey="target" stroke="#ef4444" strokeDasharray="5 5" name="Target" dot={false} />
+                                            </AreaChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                    {/* Daily Production Records */}
+                                    <div className="glass-card p-6 rounded-2xl">
+                                        <h3 className="text-sm font-semibold text-white mb-4">📅 Rekap Produksi Harian (14 Hari)</h3>
+                                        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]">
+                                            {['Tanggal', 'Output (Ton)', 'Target', 'Rolls', 'OEE', 'Quality', 'Waste', 'Downtime', 'WO Done'].map(h => <th key={h} className="text-left py-2 px-3 text-xs text-slate-500 font-medium">{h}</th>)}
+                                        </tr></thead><tbody>{prodData.production_records?.map((r: any, i: number) => (
+                                            <tr key={i} className="border-b border-white/[0.03] hover:bg-white/[0.02]">
+                                                <td className="py-2 px-3 text-white text-xs">{r.date}</td>
+                                                <td className={`py-2 px-3 font-bold ${r.total_output_ton >= r.target_ton ? 'text-emerald-400' : 'text-amber-400'}`}>{r.total_output_ton}</td>
+                                                <td className="py-2 px-3 text-slate-400">{r.target_ton}</td>
+                                                <td className="py-2 px-3 text-slate-300">{r.total_rolls}</td>
+                                                <td className={`py-2 px-3 font-medium ${r.avg_oee >= 85 ? 'text-emerald-400' : 'text-amber-400'}`}>{r.avg_oee}%</td>
+                                                <td className="py-2 px-3 text-slate-300">{r.avg_quality_rate}%</td>
+                                                <td className="py-2 px-3 text-rose-400">{r.waste_ton} T</td>
+                                                <td className="py-2 px-3 text-slate-400">{r.total_downtime_hours}h</td>
+                                                <td className="py-2 px-3 text-slate-300">{r.wo_completed}</td>
+                                            </tr>
+                                        ))}</tbody></table></div>
+                                    </div>
+                                </>)}
+
+                                {/* === WORK ORDERS === */}
+                                {prodSubTab === 'work-orders' && (<>
+                                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                                        {[{ t: 'Total', v: prodData.work_orders?.length }, { t: 'In Progress', v: prodData.summary?.active_work_orders, c: 'blue' }, { t: 'Completed', v: prodData.summary?.completed_work_orders, c: 'emerald' }, { t: 'Pending', v: prodData.summary?.pending_work_orders, c: 'amber' }, { t: 'On Hold', v: prodData.summary?.on_hold_work_orders, c: 'rose' }].map((s, i) => (<div key={i} className="glass-card p-3 rounded-xl"><p className="text-[10px] text-slate-500 uppercase">{s.t}</p><p className={`text-xl font-bold text-${s.c || 'white'}-400`}>{s.v}</p></div>))}
+                                    </div>
+                                    <div className="glass-card rounded-2xl overflow-hidden">
+                                        <table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]">
+                                            {['WO ID', 'Product', 'Machine', 'Target', 'Actual', 'Progress', 'Priority', 'Status', ''].map(h => <th key={h} className="text-left py-3 px-3 text-xs text-slate-500 font-medium uppercase">{h}</th>)}
+                                        </tr></thead><tbody>{prodData.work_orders?.map((wo: any) => (
+                                            <React.Fragment key={wo.id}>
+                                                <tr className="border-b border-white/[0.03] hover:bg-white/[0.02] cursor-pointer" onClick={() => setExpandedWO(expandedWO === wo.id ? null : wo.id)}>
+                                                    <td className="py-3 px-3 font-mono text-primary-400 text-xs">{wo.id}</td>
+                                                    <td className="py-3 px-3"><span className="text-white">{wo.product}</span><br /><span className="text-[10px] text-slate-500">{wo.customer} · {wo.so_number}</span></td>
+                                                    <td className="py-3 px-3 text-slate-400 font-mono">{wo.machine}</td>
+                                                    <td className="py-3 px-3 text-slate-300">{wo.target_kg?.toLocaleString()} kg</td>
+                                                    <td className="py-3 px-3 text-white font-medium">{wo.actual_kg?.toLocaleString()} kg</td>
+                                                    <td className="py-3 px-3"><div className="flex items-center gap-2"><div className="flex-1 bg-slate-800 rounded-full h-1.5 w-16"><div className="h-1.5 rounded-full bg-gradient-to-r from-primary-500 to-accent-500" style={{ width: `${wo.progress}%` }} /></div><span className="text-xs text-slate-400 w-8">{wo.progress}%</span></div></td>
+                                                    <td className="py-3 px-3"><StatusBadge status={wo.priority} /></td>
+                                                    <td className="py-3 px-3"><StatusBadge status={wo.status} /></td>
+                                                    <td className="py-3 px-3 text-slate-500 text-xs">{expandedWO === wo.id ? '▲' : '▼'}</td>
+                                                </tr>
+                                                {expandedWO === wo.id && (
+                                                    <tr><td colSpan={9} className="p-0">
+                                                        <div className="bg-white/[0.02] p-5 border-b border-white/[0.06] space-y-4">
+                                                            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 text-xs">
+                                                                <div><span className="text-slate-500">GSM</span><p className="text-white font-bold">{wo.gsm} g/m²</p></div>
+                                                                <div><span className="text-slate-500">Width</span><p className="text-white font-bold">{wo.width_m}m</p></div>
+                                                                <div><span className="text-slate-500">Speed</span><p className="text-white font-bold">{wo.speed_mpm} / {wo.target_speed_mpm} m/min</p></div>
+                                                                <div><span className="text-slate-500">Yield</span><p className={`font-bold ${wo.yield_pct >= 95 ? 'text-emerald-400' : 'text-amber-400'}`}>{wo.yield_pct}%</p></div>
+                                                                <div><span className="text-slate-500">Defect Rate</span><p className={`font-bold ${wo.defect_rate < 2 ? 'text-emerald-400' : 'text-rose-400'}`}>{wo.defect_rate}%</p></div>
+                                                                <div><span className="text-slate-500">Supervisor</span><p className="text-white font-bold">{wo.supervisor}</p></div>
+                                                                <div><span className="text-slate-500">Start</span><p className="text-white">{wo.start_date}</p></div>
+                                                                <div><span className="text-slate-500">Due</span><p className="text-white">{wo.due_date}</p></div>
+                                                                <div><span className="text-slate-500">Shift</span><p className="text-white">{wo.shift_assignment}</p></div>
+                                                                <div><span className="text-slate-500">Operators</span><p className="text-white">{wo.operator_count} orang</p></div>
+                                                                {wo.notes && <div className="col-span-2"><span className="text-slate-500">Notes</span><p className="text-amber-300 italic">{wo.notes}</p></div>}
+                                                            </div>
+                                                            {/* BOM */}
+                                                            <div>
+                                                                <h4 className="text-xs font-semibold text-slate-400 mb-2">📦 Bill of Materials</h4>
+                                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                                                    {wo.bom_items?.map((b: any, bi: number) => (
+                                                                        <div key={bi} className="bg-white/[0.03] rounded-lg p-2 text-xs flex justify-between items-center">
+                                                                            <div><p className="text-white">{b.material}</p><p className="text-slate-500">Req: {b.required_kg?.toLocaleString()} kg</p></div>
+                                                                            <div className="text-right"><p className="text-slate-300">{b.issued_kg?.toLocaleString()} kg</p><StatusBadge status={b.status} /></div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                            {/* Timeline */}
+                                                            <div>
+                                                                <h4 className="text-xs font-semibold text-slate-400 mb-2">📍 Timeline</h4>
+                                                                <div className="flex flex-wrap gap-3">
+                                                                    {wo.timeline?.map((t: any, ti: number) => (
+                                                                        <div key={ti} className="flex items-center gap-2 bg-white/[0.03] rounded-lg px-3 py-1.5 text-xs">
+                                                                            <span className="w-1.5 h-1.5 bg-primary-400 rounded-full" />
+                                                                            <span className="text-white">{t.event}</span>
+                                                                            <span className="text-slate-500">{t.date}</span>
+                                                                            <span className="text-slate-400">({t.by})</span>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </td></tr>
+                                                )}
+                                            </React.Fragment>
+                                        ))}</tbody></table>
+                                    </div>
+                                </>)}
+
+                                {/* === SHIFT PRODUCTION === */}
+                                {prodSubTab === 'shift-prod' && (
+                                    <div className="glass-card rounded-2xl overflow-hidden">
+                                        <div className="p-4 border-b border-white/[0.06]"><h3 className="text-sm font-semibold text-white">🔄 Shift Production (7 Hari Terakhir × 3 Shift)</h3></div>
+                                        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]">
+                                            {['Tanggal', 'Shift', 'Mesin', 'Product', 'Target', 'Actual', '%', 'OEE', 'Quality', 'Waste', 'Speed', 'Rolls', 'Operator'].map(h => <th key={h} className="text-left py-2 px-2 text-[10px] text-slate-500 font-medium uppercase whitespace-nowrap">{h}</th>)}
+                                        </tr></thead><tbody>{prodData.shift_production?.map((sp: any, i: number) => (
+                                            <tr key={i} className="border-b border-white/[0.03] hover:bg-white/[0.02]">
+                                                <td className="py-2 px-2 text-white text-xs">{sp.date}</td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{sp.shift.split(' ')[0]} {sp.shift.split(' ')[1]}</td>
+                                                <td className="py-2 px-2 text-slate-400 font-mono text-xs">{sp.machine}</td>
+                                                <td className="py-2 px-2 text-slate-400 text-xs">{sp.product}</td>
+                                                <td className="py-2 px-2 text-slate-400 text-xs">{sp.target_kg?.toLocaleString()}</td>
+                                                <td className="py-2 px-2 text-white text-xs font-medium">{sp.actual_kg?.toLocaleString()}</td>
+                                                <td className={`py-2 px-2 text-xs font-bold ${sp.achievement_pct >= 90 ? 'text-emerald-400' : sp.achievement_pct >= 70 ? 'text-amber-400' : 'text-rose-400'}`}>{sp.achievement_pct}%</td>
+                                                <td className={`py-2 px-2 text-xs font-bold ${sp.oee >= 85 ? 'text-emerald-400' : 'text-amber-400'}`}>{sp.oee}%</td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{sp.quality_rate}%</td>
+                                                <td className="py-2 px-2 text-rose-400 text-xs">{sp.waste_kg}kg</td>
+                                                <td className="py-2 px-2 text-slate-400 text-xs">{sp.speed_avg_mpm}m/m</td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{sp.rolls_produced}</td>
+                                                <td className="py-2 px-2 text-slate-400 text-xs">{sp.operator}</td>
+                                            </tr>
+                                        ))}</tbody></table></div>
+                                    </div>
+                                )}
+
+                                {/* === MACHINE STATUS === */}
+                                {prodSubTab === 'machines' && (<>
+                                    <div className="glass-card p-6 rounded-2xl">
+                                        <h3 className="text-sm font-semibold text-white mb-4">📈 OEE per Mesin (A × P × Q)</h3>
+                                        <ResponsiveContainer width="100%" height={300}>
+                                            <BarChart data={prodData.machines}>
+                                                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                                                <XAxis dataKey="code" stroke="#475569" tick={{ fontSize: 11 }} />
+                                                <YAxis stroke="#475569" tick={{ fontSize: 11 }} domain={[0, 100]} />
+                                                <Tooltip contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', fontSize: 12 }} />
+                                                <Bar dataKey="availability" fill="#6366f1" name="Availability" radius={[2, 2, 0, 0]} />
+                                                <Bar dataKey="performance" fill="#14b8a6" name="Performance" radius={[2, 2, 0, 0]} />
+                                                <Bar dataKey="quality" fill="#f59e0b" name="Quality" radius={[2, 2, 0, 0]} />
+                                            </BarChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                        {prodData.machines?.map((mc: any, i: number) => (
+                                            <div key={i} className={`glass-card p-5 rounded-2xl border-l-4 ${mc.status === 'running' ? 'border-emerald-500' : mc.status === 'idle' ? 'border-amber-500' : 'border-rose-500'}`}>
+                                                <div className="flex justify-between items-start mb-3"><div><p className="text-white font-bold text-lg">{mc.code}</p><p className="text-xs text-slate-500">{mc.name}</p></div><StatusBadge status={mc.status} /></div>
+                                                <div className="grid grid-cols-3 gap-3 text-center">
+                                                    <div><p className="text-[10px] text-slate-500">Avail</p><p className="text-lg font-bold text-primary-400">{mc.availability}%</p></div>
+                                                    <div><p className="text-[10px] text-slate-500">Perf</p><p className="text-lg font-bold text-accent-400">{mc.performance}%</p></div>
+                                                    <div><p className="text-[10px] text-slate-500">Quality</p><p className="text-lg font-bold text-amber-400">{mc.quality}%</p></div>
+                                                </div>
+                                                <div className="mt-3 pt-3 border-t border-white/[0.06]">
+                                                    <div className="flex justify-between text-xs"><span className="text-slate-500">OEE</span><span className={`font-bold ${mc.oee >= 85 ? 'text-emerald-400' : mc.oee >= 70 ? 'text-amber-400' : 'text-rose-400'}`}>{mc.oee}%</span></div>
+                                                    <div className="w-full bg-slate-800 rounded-full h-2 mt-1"><div className={`h-2 rounded-full ${mc.oee >= 85 ? 'bg-emerald-500' : mc.oee >= 70 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${mc.oee}%` }} /></div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>)}
+
+                                {/* === DOWNTIME === */}
+                                {prodSubTab === 'downtime' && (<>
+                                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                        <div className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">Total Incidents</p><p className="text-2xl font-bold text-rose-400">{prodData.downtime_summary?.total_incidents}</p></div>
+                                        <div className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">Total Hours</p><p className="text-2xl font-bold text-amber-400">{prodData.downtime_summary?.total_hours}h</p></div>
+                                        <div className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">Top Reason</p><p className="text-sm font-bold text-white">{prodData.downtime_summary?.top_reason}</p></div>
+                                        <div className="glass-card p-4 rounded-xl"><p className="text-xs text-slate-500 uppercase">By Category</p><div className="space-y-1 mt-1">{Object.entries(prodData.downtime_summary?.by_category || {}).map(([cat, data]: any) => (<div key={cat} className="flex justify-between text-xs"><span className="text-slate-400">{cat}</span><span className="text-white">{data.count}x ({data.hours}h)</span></div>))}</div></div>
+                                    </div>
+                                    <div className="glass-card rounded-2xl overflow-hidden">
+                                        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]">
+                                            {['#', 'Date', 'Start', 'End', 'Duration', 'Machine', 'Reason', 'Category', 'Action', 'Status'].map(h => <th key={h} className="text-left py-2 px-2 text-[10px] text-slate-500 font-medium uppercase">{h}</th>)}
+                                        </tr></thead><tbody>{prodData.downtime_log?.map((d: any) => (
+                                            <tr key={d.id} className="border-b border-white/[0.03] hover:bg-white/[0.02]">
+                                                <td className="py-2 px-2 text-slate-500 text-xs">{d.id}</td>
+                                                <td className="py-2 px-2 text-white text-xs">{d.date}</td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{d.start_time}</td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{d.end_time}</td>
+                                                <td className={`py-2 px-2 text-xs font-bold ${d.duration_min > 60 ? 'text-rose-400' : 'text-amber-400'}`}>{d.duration_min} min</td>
+                                                <td className="py-2 px-2 text-slate-400 font-mono text-xs">{d.machine}</td>
+                                                <td className="py-2 px-2 text-white text-xs">{d.reason}</td>
+                                                <td className="py-2 px-2"><span className={`text-[10px] px-2 py-0.5 rounded-full ${d.category === 'Mechanical' ? 'bg-rose-500/10 text-rose-400' : d.category === 'Planned' ? 'bg-blue-500/10 text-blue-400' : d.category === 'Electrical' ? 'bg-amber-500/10 text-amber-400' : 'bg-violet-500/10 text-violet-400'}`}>{d.category}</span></td>
+                                                <td className="py-2 px-2 text-slate-400 text-xs">{d.action_taken}</td>
+                                                <td className="py-2 px-2"><StatusBadge status={d.status} /></td>
+                                            </tr>
+                                        ))}</tbody></table></div>
+                                    </div>
+                                </>)}
+
+                                {/* === CHANGEOVER === */}
+                                {prodSubTab === 'changeover' && (
+                                    <div className="glass-card rounded-2xl overflow-hidden">
+                                        <div className="p-4 border-b border-white/[0.06]"><h3 className="text-sm font-semibold text-white">🔀 Product Changeover Log</h3></div>
+                                        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]">
+                                            {['#', 'Date', 'Machine', 'From', 'To', 'Type', 'Duration', 'Planned', 'Waste (Kg)', 'Operator', 'Status'].map(h => <th key={h} className="text-left py-2 px-2 text-[10px] text-slate-500 font-medium uppercase">{h}</th>)}
+                                        </tr></thead><tbody>{prodData.changeover_log?.map((c: any) => (
+                                            <tr key={c.id} className="border-b border-white/[0.03] hover:bg-white/[0.02]">
+                                                <td className="py-2 px-2 text-slate-500 text-xs">{c.id}</td>
+                                                <td className="py-2 px-2 text-white text-xs">{c.date}</td>
+                                                <td className="py-2 px-2 text-slate-400 font-mono text-xs">{c.machine}</td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{c.from_product} ({c.from_gsm}gsm)</td>
+                                                <td className="py-2 px-2 text-white text-xs font-medium">{c.to_product} ({c.to_gsm}gsm)</td>
+                                                <td className="py-2 px-2"><span className="text-[10px] px-2 py-0.5 rounded-full bg-violet-500/10 text-violet-400">{c.changeover_type}</span></td>
+                                                <td className={`py-2 px-2 text-xs font-bold ${c.duration_min > c.planned_min ? 'text-rose-400' : 'text-emerald-400'}`}>{c.duration_min} min</td>
+                                                <td className="py-2 px-2 text-slate-400 text-xs">{c.planned_min} min</td>
+                                                <td className="py-2 px-2 text-amber-400 text-xs">{c.waste_kg}</td>
+                                                <td className="py-2 px-2 text-slate-400 text-xs">{c.operator}</td>
+                                                <td className="py-2 px-2"><StatusBadge status={c.status} /></td>
+                                            </tr>
+                                        ))}</tbody></table></div>
+                                    </div>
+                                )}
+
+                                {/* === EFFICIENCY === */}
+                                {prodSubTab === 'efficiency' && (
+                                    <div className="glass-card rounded-2xl overflow-hidden">
+                                        <div className="p-4 border-b border-white/[0.06]"><h3 className="text-sm font-semibold text-white">📈 Efficiency Analysis per Mesin (Bulan Ini)</h3></div>
+                                        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-white/[0.06]">
+                                            {['Machine', 'Planned (h)', 'Actual (h)', 'DT (h)', 'CO (h)', 'Output (T)', 'Target (T)', 'OEE', 'Avail', 'Perf', 'Quality', 'MTBF', 'MTTR', 'Rolls'].map(h => <th key={h} className="text-left py-2 px-2 text-[10px] text-slate-500 font-medium uppercase whitespace-nowrap">{h}</th>)}
+                                        </tr></thead><tbody>{prodData.efficiency_by_machine?.map((ef: any, i: number) => (
+                                            <tr key={i} className="border-b border-white/[0.03] hover:bg-white/[0.02]">
+                                                <td className="py-2 px-2"><span className="text-white font-bold">{ef.machine}</span><br /><span className="text-[10px] text-slate-500">{ef.name}</span></td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{ef.planned_hours}h</td>
+                                                <td className="py-2 px-2 text-white text-xs">{ef.actual_hours}h</td>
+                                                <td className="py-2 px-2 text-rose-400 text-xs">{ef.downtime_hours}h</td>
+                                                <td className="py-2 px-2 text-amber-400 text-xs">{ef.changeover_hours}h</td>
+                                                <td className={`py-2 px-2 text-xs font-bold ${ef.output_ton >= ef.target_ton ? 'text-emerald-400' : 'text-amber-400'}`}>{ef.output_ton} T</td>
+                                                <td className="py-2 px-2 text-slate-400 text-xs">{ef.target_ton} T</td>
+                                                <td className={`py-2 px-2 text-xs font-bold ${ef.oee >= 85 ? 'text-emerald-400' : ef.oee >= 70 ? 'text-amber-400' : 'text-rose-400'}`}>{ef.oee}%</td>
+                                                <td className="py-2 px-2 text-primary-400 text-xs">{ef.availability}%</td>
+                                                <td className="py-2 px-2 text-accent-400 text-xs">{ef.performance}%</td>
+                                                <td className="py-2 px-2 text-amber-400 text-xs">{ef.quality_rate}%</td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{ef.mtbf_hours}h</td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{ef.mttr_hours}h</td>
+                                                <td className="py-2 px-2 text-slate-300 text-xs">{ef.total_rolls}</td>
+                                            </tr>
+                                        ))}</tbody></table></div>
+                                    </div>
+                                )}
+
+                                {/* === TRACEABILITY === */}
+                                {prodSubTab === 'traceability' && (
+                                    <div className="space-y-4">
+                                        <h3 className="text-sm font-semibold text-white">🔍 Production Traceability (10 Batch Terakhir)</h3>
+                                        {prodData.traceability?.map((batch: any, i: number) => (
+                                            <div key={i} className="glass-card p-5 rounded-2xl space-y-3">
+                                                <div className="flex flex-wrap justify-between items-start gap-2">
+                                                    <div><p className="text-white font-bold">{batch.batch_id}</p><p className="text-xs text-slate-500">{batch.wo_number} · {batch.product} · {batch.machine} · {batch.date} · {batch.shift}</p></div>
+                                                    <div className="text-xs text-slate-400">Operator: <span className="text-white">{batch.operator}</span> · QC: <span className="text-white">{batch.qc_inspector}</span></div>
+                                                </div>
+                                                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                                                    {batch.rolls?.map((r: any, ri: number) => (
+                                                        <div key={ri} className={`rounded-lg p-2 text-xs ${r.qc_status === 'Pass' ? 'bg-emerald-500/5 border border-emerald-500/10' : 'bg-rose-500/5 border border-rose-500/10'}`}>
+                                                            <p className="font-mono text-white">{r.roll_id}</p>
+                                                            <p className="text-slate-400">{r.length_m}m × {r.width_m}m · {r.weight_kg}kg</p>
+                                                            <p className="text-slate-400">GSM: {r.gsm_actual}</p>
+                                                            <StatusBadge status={r.qc_status} />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="flex gap-2 text-xs text-slate-500">
+                                                    <span>Raw Materials:</span>
+                                                    {batch.raw_materials?.map((rm: any, rmi: number) => (
+                                                        <span key={rmi} className="bg-white/[0.04] px-2 py-0.5 rounded text-slate-300">{rm.material} ({rm.lot}) — {rm.qty_kg}kg</span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
-                            <div className="glass-card p-6 rounded-2xl">
-                                <h3 className="text-sm font-semibold text-white mb-4">📈 OEE per Mesin</h3>
-                                <ResponsiveContainer width="100%" height={280}>
-                                    <BarChart data={prodData.machines}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                                        <XAxis dataKey="code" stroke="#475569" tick={{ fontSize: 11 }} />
-                                        <YAxis stroke="#475569" tick={{ fontSize: 11 }} domain={[0, 100]} />
-                                        <Tooltip contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', fontSize: 12 }} />
-                                        <Bar dataKey="availability" fill="#6366f1" name="Availability" radius={[2, 2, 0, 0]} />
-                                        <Bar dataKey="performance" fill="#14b8a6" name="Performance" radius={[2, 2, 0, 0]} />
-                                        <Bar dataKey="quality" fill="#f59e0b" name="Quality" radius={[2, 2, 0, 0]} />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-                    )}
+                        )
+                    })()}
 
                     {/* ==================== SALES ==================== */}
                     {activeTab === 'sales' && salesData && (
