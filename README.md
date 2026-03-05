@@ -1,4 +1,4 @@
-# 🏭 Demo ERP — PT. Gratia Makmur Sentosa
+# 🏭 Demo ERP System
 
 > **Interactive Demo** untuk Sistem ERP Manufaktur Nonwoven Terintegrasi  
 > **26 modul** · **27 API endpoints** · **400+ data points** · **1 AI Assistant**
@@ -734,7 +734,7 @@ curl -X POST http://localhost:5001/api/demo/ai-chat \
 ## 👨‍💻 Author
 
 **Bayu Adhie** — Solo Developer  
-PT. Gratia Makmur Sentosa
+
 
 ---
 
